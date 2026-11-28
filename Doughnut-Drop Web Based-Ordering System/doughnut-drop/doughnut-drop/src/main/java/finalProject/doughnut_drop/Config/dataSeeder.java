@@ -15,7 +15,14 @@ import java.util.List;
 @Configuration
 public class dataSeeder {
 
-    private record StaffAdmin(String username, String password, String role) {
+    private record SeedAccount(
+            String username,
+            String password,
+            String role,
+            String fullName,
+            String defaultAddress,
+            String fulfillmentType
+    ) {
     }
 
     @Bean
@@ -36,27 +43,54 @@ public class dataSeeder {
                 ));
             }
 
-            List<StaffAdmin> privilegeAccounts = List.of(
-                    new StaffAdmin("Admin01", "admin1231", "ROLE_ADMIN"),
-                    new StaffAdmin("Staff01", "Staff1231", "ROLE_STAFF")
+            List<SeedAccount> accounts = List.of(
+                    new SeedAccount(
+                            "Admin01",
+                            "admin1231",
+                            "ROLE_ADMIN",
+                            "Store Admin",
+                            "Doughnut Drop Store",
+                            "PICK_UP"
+                    ),
+                    new SeedAccount(
+                            "Staff01",
+                            "Staff1231",
+                            "ROLE_STAFF",
+                            "Store Staff",
+                            "Doughnut Drop Store",
+                            "PICK_UP"
+                    ),
+                    new SeedAccount(
+                            "Customer01",
+                            "Customer1231",
+                            "ROLE_USER",
+                            "Sample Customer",
+                            "Legazpi City, Albay",
+                            "DELIVERY"
+                    )
             );
 
-            for (StaffAdmin seed : privilegeAccounts) {
-                boolean exists = userRepository.findAll().stream()
-                        .anyMatch(u -> seed.username().equalsIgnoreCase(u.getUsername()));
+            for (SeedAccount seed : accounts) {
+                userAccount existing = userRepository.findAll().stream()
+                        .filter(u -> seed.username().equalsIgnoreCase(u.getUsername()))
+                        .findFirst()
+                        .orElse(null);
 
-                if (!exists) {
+                if (existing == null) {
                     userAccount account = new userAccount();
-                    account.setFullName(seed.username());
+                    account.setFullName(seed.fullName());
                     account.setUsername(seed.username());
                     account.setEmail(seed.username().toLowerCase() + "@doughnutdrop.local");
                     account.setMobileNumber("09000000000");
-                    account.setDefaultDeliveryAddress("Doughnut Drop Store");
-                    account.setDefaultFulfillmentType("PICK_UP");
+                    account.setDefaultDeliveryAddress(seed.defaultAddress());
+                    account.setDefaultFulfillmentType(seed.fulfillmentType());
                     account.setDefaultPaymentMethod("CASH");
                     account.setRole(seed.role());
                     account.setPassword(passwordEncoder.encode(seed.password()));
                     userRepository.save(account);
+                } else if (existing.getRole() == null || existing.getRole().isBlank()) {
+                    existing.setRole(seed.role());
+                    userRepository.save(existing);
                 }
             }
         };

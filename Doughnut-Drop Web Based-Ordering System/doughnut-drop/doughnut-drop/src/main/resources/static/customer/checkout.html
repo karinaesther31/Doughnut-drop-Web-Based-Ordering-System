@@ -5,6 +5,183 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Doughnut Drop - Checkout</title>
     <link rel="stylesheet" href="/css/style.css">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                    linear-gradient(rgba(28, 15, 10, 0.56), rgba(28, 15, 10, 0.68)),
+                    url("/images/hero-donuts.jpg") center / cover fixed no-repeat;
+            color: #fffaf5;
+        }
+
+        .customer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin: 16px 18px 0;
+            padding: 14px 22px;
+            background: rgba(42, 24, 16, 0.48);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 250, 245, 0.32);
+            border-radius: 20px;
+            box-shadow: 0 16px 36px rgba(24, 12, 8, 0.3);
+            position: sticky;
+            top: 16px;
+            z-index: 20;
+        }
+
+        .customer-brand {
+            text-decoration: none;
+            color: #fff;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+        }
+
+        .customer-header nav {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .customer-header nav a {
+            text-decoration: none;
+            color: rgba(255, 250, 245, 0.85);
+            font-size: 14px;
+            font-weight: 700;
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            transition: background 0.18s, color 0.18s, border-color 0.18s;
+        }
+
+        .customer-header nav a:hover,
+        .customer-header nav a.active {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+            color: #fff;
+            border-color: rgba(255, 250, 245, 0.35);
+        }
+
+        .customer-main {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 28px 18px 48px;
+        }
+
+        .menu-heading {
+            margin-bottom: 20px;
+        }
+
+        .menu-heading h1 {
+            margin: 0 0 6px;
+            font-size: 28px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .menu-heading p {
+            margin: 0;
+            font-size: 14px;
+            color: rgba(255, 250, 245, 0.85);
+        }
+
+        .checkout-card {
+            background: rgba(42, 24, 16, 0.48);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 250, 245, 0.32);
+            border-radius: 22px;
+            padding: 24px;
+            box-shadow: 0 20px 45px rgba(24, 12, 8, 0.35);
+            color: #fffaf5;
+        }
+
+        .checkout-card h2 {
+            margin: 0 0 16px;
+            font-size: 19px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        #checkoutFlavors {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid rgba(255, 250, 245, 0.18);
+            font-size: 14px;
+            color: rgba(255, 250, 245, 0.9);
+        }
+
+        .checkout-total {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 0;
+            border-bottom: 1px solid rgba(255, 250, 245, 0.18);
+            font-size: 16px;
+            color: #fffaf5;
+        }
+
+        .checkout-total strong {
+            font-size: 18px;
+            font-weight: 800;
+            color: #ff8dc4;
+        }
+
+        .checkout-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 250, 245, 0.35);
+            background: rgba(255, 250, 245, 0.12);
+            color: #fffaf5;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.18s, border-color 0.18s;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 250, 245, 0.22);
+            border-color: #ff8dc4;
+        }
+
+        @media (max-width: 600px) {
+            .customer-header {
+                margin: 12px 12px 0;
+                padding: 12px 16px;
+                position: static;
+            }
+            .checkout-card {
+                padding: 18px;
+            }
+            .checkout-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
 </head>
 <body>
 

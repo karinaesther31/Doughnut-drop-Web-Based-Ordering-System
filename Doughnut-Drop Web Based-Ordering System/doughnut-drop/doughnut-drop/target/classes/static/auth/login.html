@@ -185,7 +185,7 @@
                                 <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
                             </svg>
                         </span>
-                        <input id="loginIdentifier" type="text" placeholder="Username or Email" aria-label="Username or Email" required />
+                        <input id="loginIdentifier" type="text" placeholder="Username" aria-label="Username" required />
                     </div>
                 </div>
 
@@ -196,7 +196,7 @@
                                 <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
                             </svg>
                         </span>
-                        <input id="loginPassword" type="password" placeholder="Password (optional for Customer)" aria-label="Password" />
+                        <input id="loginPassword" type="password" placeholder="Password (required for Staff/Admin)" aria-label="Password" />
                         <button type="button" id="toggleLoginPass" class="toggle-pass-btn" aria-label="Show or hide password">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
@@ -367,10 +367,31 @@
             localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
         }
 
+        function normalizeRole(rawRole) {
+            return String(rawRole || "ROLE_USER").trim().toUpperCase();
+        }
+
+        function isAdminAccessRole(role) {
+            const normalized = normalizeRole(role);
+            return normalized === "ROLE_ADMIN" || normalized === "ROLE_STAFF";
+        }
+
         function redirectByRole(role) {
-            window.location.href = role === "ROLE_ADMIN"
+            window.location.href = isAdminAccessRole(role)
                 ? "/admin/dashboard.html"
-                : "/admin/products.html";
+                : "/customer/menu.html";
+        }
+
+        function completeLoginSession(data) {
+            const userRecord = data && data.user ? data.user : data;
+            const resolvedRole = normalizeRole(userRecord?.role || data?.role);
+            const sessionData = {
+                ...userRecord,
+                role: resolvedRole
+            };
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(sessionData));
+            setStatus("Signed in successfully! Redirecting...", false);
+            setTimeout(() => redirectByRole(resolvedRole), 600);
         }
 
         const savedIdentifier = localStorage.getItem(REMEMBER_USER_KEY);
@@ -413,26 +434,47 @@
             }
 
             try {
-                const res = await fetch("/api/auth/login", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        username: identifier,
-                        email: identifier,
-                        password: password || null
-                    })
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(data));
-                    setStatus("Signed in successfully! Redirecting...", false);
-                    setTimeout(() => redirectByRole(data.role), 600);
-                    return;
-                }
-                if (res.status === 400 || res.status === 401) {
-                    const errData = await res.json().catch(() => ({}));
-                    setStatus(errData.error || "Invalid username, email, or password.", true);
-                    return;
+                if (password) {
+                    const staffRes = await fetch("/api/auth/staffAdmin-login", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            username: identifier,
+                            password: password
+                        })
+                    });
+
+                    if (staffRes.ok) {
+                        const staffData = await staffRes.json();
+                        completeLoginSession(staffData);
+                        return;
+                    }
+
+                    if (staffRes.status === 400 || staffRes.status === 401) {
+                        const errData = await staffRes.json().catch(() => ({}));
+                        setStatus(errData.message || errData.error || "Invalid staff/admin credentials.", true);
+                        return;
+                    }
+                } else {
+                    const custRes = await fetch("/api/auth/login", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            username: identifier
+                        })
+                    });
+
+                    if (custRes.ok) {
+                        const custData = await custRes.json();
+                        completeLoginSession(custData);
+                        return;
+                    }
+
+                    if (custRes.status === 400 || custRes.status === 401) {
+                        const errData = await custRes.json().catch(() => ({}));
+                        setStatus(errData.message || errData.error || "Invalid username.", true);
+                        return;
+                    }
                 }
             } catch (err) {
                 // Fall back to local storage if backend login endpoint is unavailable
@@ -441,7 +483,7 @@
             const users = getLocalUsers();
             const matched = users.find(u =>
                 u.username.toLowerCase() === identifier.toLowerCase() ||
-                u.email.toLowerCase() === identifier.toLowerCase()
+                (u.email && u.email.toLowerCase() === identifier.toLowerCase())
             );
 
             if (!matched) {
@@ -453,9 +495,7 @@
                 return;
             }
 
-            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(matched));
-            setStatus("Signed in as " + matched.fullName + "! Redirecting...", false);
-            setTimeout(() => redirectByRole(matched.role), 600);
+            completeLoginSession(matched);
         });
 
         registerForm.addEventListener("submit", async e => {
@@ -467,7 +507,7 @@
             const defaultDeliveryAddress = document.getElementById("regAddress").value.trim();
             const defaultFulfillmentType = document.getElementById("regFulfillment").value;
             const defaultPaymentMethod = document.getElementById("regPayment").value;
-            const role = document.getElementById("regRole").value;
+            const role = normalizeRole(document.getElementById("regRole").value);
             const rawPassword = document.getElementById("regPassword").value;
 
             if (role === "ROLE_ADMIN" && !rawPassword) {
@@ -504,7 +544,7 @@
                 }
                 if (res.status === 400 || res.status === 409) {
                     const errData = await res.json().catch(() => ({}));
-                    setStatus(errData.error || "Could not create account.", true);
+                    setStatus(errData.message || errData.error || "Could not create account.", true);
                     return;
                 }
             } catch (err) {
@@ -514,7 +554,7 @@
             const users = getLocalUsers();
             const duplicate = users.some(u =>
                 u.username.toLowerCase() === username.toLowerCase() ||
-                u.email.toLowerCase() === email.toLowerCase()
+                (u.email && u.email.toLowerCase() === email.toLowerCase())
             );
             if (duplicate) {
                 setStatus("An account with that username or email already exists.", true);

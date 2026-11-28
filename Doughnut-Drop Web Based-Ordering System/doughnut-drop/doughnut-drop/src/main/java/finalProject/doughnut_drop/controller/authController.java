@@ -21,7 +21,8 @@ public class authController {
 
     public record CustomerLoginRequestDTO(
             @NotBlank(message = "Username is required")
-            String username
+            String username,
+            String password
     ) {}
 
     public record StaffLoginRequestDTO(
@@ -34,16 +35,20 @@ public class authController {
 
     @PostMapping("/register")
     public ResponseEntity<userProfileResponseDTO> registerCustomer(@Valid @RequestBody registerRequestDTO req) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.registerCustomer(req));
+        userProfileResponseDTO created = service.registerCustomer(req);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PostMapping("/login")
-    public userProfileResponseDTO loginCustomer(@Valid @RequestBody CustomerLoginRequestDTO req) {
-        return service.loginCustomerByUsername(req.username());
+    public ResponseEntity<userProfileResponseDTO> login(@Valid @RequestBody CustomerLoginRequestDTO req) {
+        if (req.password() != null && !req.password().isBlank()) {
+            return ResponseEntity.ok(service.loginStaffOrAdmin(req.username(), req.password()));
+        }
+        return ResponseEntity.ok(service.loginCustomerByUsername(req.username()));
     }
 
     @PostMapping("/staffAdmin-login")
-    public userProfileResponseDTO loginStaffOrAdmin(@Valid @RequestBody StaffLoginRequestDTO req) {
-        return service.loginStaffOrAdmin(req.username(), req.password());
+    public ResponseEntity<userProfileResponseDTO> loginStaffOrAdmin(@Valid @RequestBody StaffLoginRequestDTO req) {
+        return ResponseEntity.ok(service.loginStaffOrAdmin(req.username(), req.password()));
     }
 }
