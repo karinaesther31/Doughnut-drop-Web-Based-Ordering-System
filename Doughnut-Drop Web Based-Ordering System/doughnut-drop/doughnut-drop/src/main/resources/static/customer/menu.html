@@ -6,19 +6,6 @@
     <title>Doughnut Drop - Menu</title>
     <link rel="stylesheet" href="/css/style.css">
     <style>
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-            min-height: 100vh;
-            background:
-                    linear-gradient(rgba(28, 15, 10, 0.56), rgba(28, 15, 10, 0.72)),
-                    url("/images/hero-donuts.jpg") center / cover fixed no-repeat;
-            color: #fffaf5;
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        }
-
         .app-shell {
             display: grid;
             grid-template-columns: 230px minmax(0, 1fr) 310px;
@@ -27,15 +14,6 @@
             padding: 18px;
             max-width: 1440px;
             margin: 0 auto;
-        }
-
-        .glass-panel {
-            background: rgba(42, 24, 16, 0.48);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border: 1px solid rgba(255, 250, 245, 0.32);
-            border-radius: 22px;
-            box-shadow: 0 20px 45px rgba(24, 12, 8, 0.35);
         }
 
         /* Left Sidebar */
@@ -84,7 +62,7 @@
             color: #fff;
         }
         .side-nav a.active {
-            background: linear-gradient(135deg, var(--accent, #e03b8b) 0%, var(--accent-dark, #b8236b) 100%);
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
             color: #fff;
             font-weight: 700;
             border-color: rgba(255, 250, 245, 0.35);
@@ -94,19 +72,20 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            width: 100%;
             padding: 10px 14px;
             border-radius: 12px;
-            text-decoration: none;
             background: rgba(255, 250, 245, 0.12);
             border: 1px solid rgba(255, 250, 245, 0.35);
             color: #fffaf5;
             font-size: 14px;
             font-weight: 700;
+            cursor: pointer;
             transition: background 0.18s, border-color 0.18s;
         }
         .logout-btn:hover {
-            background: var(--accent, #e03b8b);
-            border-color: var(--accent, #e03b8b);
+            background: var(--accent);
+            border-color: var(--accent);
             color: #fff;
         }
 
@@ -160,39 +139,6 @@
             color: rgba(255, 250, 245, 0.72);
         }
 
-        /* Promo Banner */
-        .promo-banner {
-            padding: 20px 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            background:
-                    linear-gradient(120deg, rgba(224, 59, 139, 0.35), rgba(42, 24, 16, 0.65));
-        }
-        .promo-tag {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: rgba(255, 141, 196, 0.22);
-            border: 1px solid rgba(255, 141, 196, 0.45);
-            color: #ffb6da;
-            font-size: 11px;
-            font-weight: 700;
-            margin-bottom: 8px;
-        }
-        .promo-banner h2 {
-            margin: 0 0 6px;
-            font-size: 20px;
-            font-weight: 800;
-            color: #fff;
-        }
-        .promo-banner p {
-            margin: 0;
-            font-size: 13px;
-            color: rgba(255, 250, 245, 0.86);
-        }
-
         /* Category Pills */
         .section-title {
             margin: 0 0 12px;
@@ -221,7 +167,7 @@
             color: #fff;
         }
         .cat-pill.active {
-            background: linear-gradient(135deg, var(--accent, #e03b8b) 0%, var(--accent-dark, #b8236b) 100%);
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
             border-color: rgba(255, 250, 245, 0.4);
             color: #fff;
         }
@@ -229,7 +175,7 @@
         /* Product Cards Grid */
         .dishes-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
             gap: 16px;
         }
         .dish-card {
@@ -245,15 +191,26 @@
             border-color: #ff8dc4;
             background: rgba(42, 24, 16, 0.58);
         }
+        .dish-card.sold-out {
+            opacity: 0.78;
+        }
         .dish-thumb {
-            height: 112px;
+            width: 100%;
+            aspect-ratio: 4 / 3;
             border-radius: 14px;
             background: rgba(255, 250, 245, 0.1);
             border: 1px solid rgba(255, 250, 245, 0.18);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 40px;
+            font-size: 48px;
+            overflow: hidden;
+        }
+        .dish-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
         .dish-cat {
             font-size: 11px;
@@ -274,6 +231,19 @@
             color: rgba(255, 250, 245, 0.8);
             line-height: 1.4;
         }
+        .sold-out-badge {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(239, 68, 68, 0.24);
+            border: 1px solid rgba(252, 165, 165, 0.65);
+            color: #fecaca;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
         .dish-footer {
             display: flex;
             align-items: center;
@@ -287,19 +257,48 @@
             font-weight: 800;
             color: #ff8dc4;
         }
-        .add-btn, .primary-pill-btn {
+        .card-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .pick-btn {
+            border: 1px solid rgba(255, 250, 245, 0.35);
+            border-radius: 10px;
+            padding: 8px 10px;
+            background: rgba(255, 250, 245, 0.12);
+            color: #fffaf5;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.16s, border-color 0.16s;
+        }
+        .pick-btn:hover:not(:disabled) {
+            background: rgba(255, 250, 245, 0.22);
+            border-color: #ff8dc4;
+        }
+        .pick-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .add-btn {
             border: none;
             border-radius: 10px;
             padding: 8px 13px;
-            background: linear-gradient(135deg, var(--accent, #e03b8b) 0%, var(--accent-dark, #b8236b) 100%);
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
             color: #fff;
             font-size: 12.5px;
             font-weight: 700;
             cursor: pointer;
-            transition: filter 0.16s, transform 0.16s;
+            transition: filter 0.16s;
         }
-        .add-btn:hover, .primary-pill-btn:hover {
+        .add-btn:hover:not(:disabled) {
             filter: brightness(1.08);
+        }
+        .add-btn:disabled {
+            background: rgba(255, 250, 245, 0.16);
+            color: rgba(255, 250, 245, 0.6);
+            cursor: not-allowed;
         }
 
         /* Right Order Summary Panel */
@@ -352,6 +351,7 @@
         .order-item-meta {
             font-size: 11.5px;
             color: rgba(255, 250, 245, 0.76);
+            line-height: 1.35;
         }
         .qty-controls {
             display: inline-flex;
@@ -393,9 +393,96 @@
         }
         .checkout-go-btn {
             width: 100%;
-            padding: 12px 16px;
-            border-radius: 12px;
+            margin-top: 14px;
+        }
+
+        /* Modal Specifics */
+        .confirm-modal-card {
+            max-width: 390px;
+            text-align: center;
+        }
+        .confirm-modal-card h2 {
+            margin: 0 0 8px;
+            font-size: 19px;
+            font-weight: 800;
+            color: #fff;
+        }
+        .confirm-modal-card p {
+            margin: 0 0 18px;
+            font-size: 13px;
+            color: rgba(255, 250, 245, 0.8);
+        }
+        .confirm-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        .flavor-modal-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .flavor-modal-head h2 {
+            margin: 0 0 4px;
+            font-size: 19px;
+            font-weight: 800;
+            color: #fff;
+        }
+        .flavor-modal-head p {
+            margin: 0;
+            font-size: 12.5px;
+            color: rgba(255, 250, 245, 0.78);
+        }
+        .flavor-cap-pill {
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(255, 141, 196, 0.2);
+            border: 1px solid rgba(255, 141, 196, 0.45);
+            color: #ffb6da;
+            font-size: 13px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .flavor-cap-pill.full {
+            background: rgba(224, 59, 139, 0.35);
+            border-color: #ff8dc4;
+            color: #fff;
+        }
+        .flavor-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 14px 0 18px;
+        }
+        .flavor-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: rgba(255, 250, 245, 0.08);
+            border: 1px solid rgba(255, 250, 245, 0.16);
+        }
+        .flavor-row-name {
             font-size: 14px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .flavor-limit-msg {
+            min-height: 18px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #fecaca;
+            margin-bottom: 12px;
+        }
+        .flavor-modal-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
         }
 
         @media (max-width: 1150px) {
@@ -420,7 +507,7 @@
         }
     </style>
 </head>
-<body>
+<body class="customer-body">
 
 <div class="app-shell">
     <!-- Left Navigation Sidebar -->
@@ -432,12 +519,12 @@
             </a>
             <nav class="side-nav" aria-label="Customer Menu">
                 <a href="/customer/menu.html" class="active">Menu</a>
-                <a href="/customer/my-orders.html">My Orders</a>
+                <a href="/customer/my-Orders.html">My Orders</a>
                 <a href="/customer/profile.html">Profile</a>
             </nav>
         </div>
 
-        <a href="/auth/login.html" id="customerLogoutLink" class="logout-btn">Logout</a>
+        <button type="button" id="customerLogoutLink" class="logout-btn">Logout</button>
     </aside>
 
     <!-- Main Menu Feed -->
@@ -445,7 +532,7 @@
         <header class="glass-panel top-bar">
             <div class="greeting">
                 <h1 id="customerGreeting">Hey, Doughnut Lover</h1>
-                <p>Freshly glazed boxes &amp; custom 21-piece selections</p>
+                <p>Freshly glazed boxes &amp; custom selections</p>
             </div>
             <div class="search-box">
                 <span>🔍</span>
@@ -453,59 +540,16 @@
             </div>
         </header>
 
-        <section class="glass-panel promo-banner">
-            <div>
-                <span class="promo-tag">SIGNATURE BOXES</span>
-                <h2>Build Your Custom 21-Piece Box</h2>
-                <p>Mix and match Chocolate, White Chocolate, Ube, Strawberry, and Matcha.</p>
-            </div>
-            <button type="button" class="primary-pill-btn select-box-btn" data-box="21-Piece Doughnut Box" data-price="450.00">
-                Order Box
-            </button>
-        </section>
-
         <section>
             <h2 class="section-title">Categories</h2>
             <div class="category-row" id="categoryRow">
                 <button type="button" class="cat-pill active" data-category="all">All Boxes</button>
-                <button type="button" class="cat-pill" data-category="classic">Classic</button>
-                <button type="button" class="cat-pill" data-category="custom">21-Piece Box</button>
             </div>
         </section>
 
         <section>
             <h2 class="section-title">Popular Boxes</h2>
-            <div class="dishes-grid" id="dishesGrid">
-                <article class="glass-panel dish-card" data-category="classic" data-name="Classic Assorted Box">
-                    <div>
-                        <div class="dish-thumb">🍩</div>
-                        <span class="dish-cat">Classic</span>
-                        <h3>Classic Assorted Box</h3>
-                        <p>Freshly glazed signature doughnuts prepared daily.</p>
-                    </div>
-                    <div class="dish-footer">
-                        <span class="dish-price">₱125.00</span>
-                        <button type="button" class="add-btn add-order-item" data-box="Classic Assorted Box" data-price="125.00">
-                            + Add
-                        </button>
-                    </div>
-                </article>
-
-                <article class="glass-panel dish-card" data-category="custom" data-name="21-Piece Doughnut Box">
-                    <div>
-                        <div class="dish-thumb">📦</div>
-                        <span class="dish-cat">Custom Box</span>
-                        <h3>21-Piece Doughnut Box</h3>
-                        <p>Custom box for choosing up to 21 doughnut pieces.</p>
-                    </div>
-                    <div class="dish-footer">
-                        <span class="dish-price">₱450.00</span>
-                        <button type="button" class="add-btn select-box-btn" data-box="21-Piece Doughnut Box" data-price="450.00">
-                            Customize
-                        </button>
-                    </div>
-                </article>
-            </div>
+            <div class="dishes-grid" id="dishesGrid"></div>
         </section>
     </main>
 
@@ -517,7 +561,7 @@
         </div>
 
         <div class="order-items" id="orderSummaryItems">
-            <p class="order-item-meta">No box selected yet. Click + Add or Customize.</p>
+            <p class="order-item-meta">No box selected yet. Click + Add to start an order.</p>
         </div>
 
         <div>
@@ -528,18 +572,51 @@
                 </div>
                 <div class="summary-line">
                     <span>Delivery Fee</span>
-                    <span>₱45.00</span>
+                    <span>₱35.00</span>
                 </div>
             </div>
             <div class="summary-total">
                 <span>Total</span>
                 <span id="orderGrandTotal">₱0.00</span>
             </div>
-            <button type="button" id="proceedCheckoutBtn" class="primary-pill-btn checkout-go-btn" style="margin-top: 14px;">
+            <button type="button" id="proceedCheckoutBtn" class="btn-primary checkout-go-btn">
                 Go to Checkout
             </button>
         </div>
     </aside>
+</div>
+
+<!-- Assorted Box Flavor Picker Modal (Max 21 Doughnuts per Box) -->
+<div id="flavorPickerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="flavorModalTitle">
+    <div class="modal-card">
+        <div class="flavor-modal-head">
+            <div>
+                <h2 id="flavorModalTitle">Pick Your Flavors</h2>
+                <p>Select up to 21 doughnuts for this assorted box.</p>
+            </div>
+            <span id="flavorCountBadge" class="flavor-cap-pill">0 / 21</span>
+        </div>
+
+        <div id="flavorRowsContainer" class="flavor-rows"></div>
+        <div id="flavorLimitMsg" class="flavor-limit-msg"></div>
+
+        <div class="flavor-modal-actions">
+            <button type="button" id="closeFlavorModalBtn" class="btn-secondary">Cancel</button>
+            <button type="button" id="saveFlavorBoxBtn" class="btn-primary">Save Box Flavors</button>
+        </div>
+    </div>
+</div>
+
+<!-- Logout Confirmation Modal -->
+<div id="logoutConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle">
+    <div class="modal-card confirm-modal-card">
+        <h2 id="logoutConfirmTitle">Are you sure you want to log out?</h2>
+        <p>Your current unchecked box items will stay saved for your next visit.</p>
+        <div class="confirm-actions">
+            <button type="button" id="logoutNoBtn" class="btn-secondary">No</button>
+            <button type="button" id="logoutYesBtn" class="btn-primary">Yes</button>
+        </div>
+    </div>
 </div>
 
 <script src="/js/customer.js"></script>
@@ -547,20 +624,36 @@
     (function () {
         const CURRENT_USER_KEY = "dd_current_user_v1";
         const SELECTED_BOX_KEY = "dd_selected_box_v1";
+        const PRODUCTS_STORAGE_KEY = "dd_products_v1";
+        const FLAVORS_STORAGE_KEY = "dd_flavors_v1";
+        const FLAVOR_SELECTION_KEY = "dd_flavor_selection_v1";
+        const MAX_BOX_PIECES = 21;
 
         let cart = [];
-        try {
-            const savedBox = JSON.parse(localStorage.getItem(SELECTED_BOX_KEY) || "null");
-            if (savedBox && savedBox.name) {
-                cart = [{
-                    name: savedBox.name,
-                    price: Number(savedBox.price || 0),
-                    qty: Number(savedBox.qty || 1)
-                }];
-            }
-        } catch (err) {
-            cart = [];
+
+        function loadSavedCart() {
+            try {
+                const savedBox = JSON.parse(localStorage.getItem(SELECTED_BOX_KEY) || "null");
+                if (savedBox && savedBox.name) {
+                    let savedFlavors = Array.isArray(savedBox.flavors) ? savedBox.flavors : [];
+                    if (!savedFlavors.length && String(savedBox.name).toLowerCase().includes("assorted")) {
+                        const flavorSel = JSON.parse(localStorage.getItem(FLAVOR_SELECTION_KEY) || "null");
+                        if (flavorSel && Array.isArray(flavorSel.items) && (!flavorSel.boxName || flavorSel.boxName === savedBox.name)) {
+                            savedFlavors = flavorSel.items;
+                        }
+                    }
+                    return [{
+                        name: savedBox.name,
+                        price: Number(savedBox.price || 0),
+                        qty: Number(savedBox.qty || 1),
+                        flavors: savedFlavors
+                    }];
+                }
+            } catch (err) {}
+            return [];
         }
+
+        cart = loadSavedCart();
 
         try {
             const currentUser = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || "null");
@@ -571,10 +664,69 @@
         } catch (err) {}
 
         const logoutLink = document.getElementById("customerLogoutLink");
-        if (logoutLink) {
-            logoutLink.addEventListener("click", () => {
-                localStorage.removeItem(CURRENT_USER_KEY);
-            });
+        const logoutModal = document.getElementById("logoutConfirmModal");
+        const logoutYesBtn = document.getElementById("logoutYesBtn");
+        const logoutNoBtn = document.getElementById("logoutNoBtn");
+
+        logoutLink?.addEventListener("click", () => {
+            logoutModal?.classList.add("open");
+        });
+        logoutNoBtn?.addEventListener("click", () => {
+            logoutModal?.classList.remove("open");
+        });
+        logoutModal?.addEventListener("click", e => {
+            if (e.target === logoutModal) logoutModal.classList.remove("open");
+        });
+        logoutYesBtn?.addEventListener("click", () => {
+            saveCart();
+            localStorage.removeItem(CURRENT_USER_KEY);
+            window.location.href = "/auth/login.html";
+        });
+
+        function getSyncedProducts() {
+            try {
+                const raw = localStorage.getItem(PRODUCTS_STORAGE_KEY);
+                if (raw === null) {
+                    return [{
+                        id: "P1",
+                        name: "Classic Assorted Box",
+                        category: "Classic Boxes",
+                        price: 125.00,
+                        stock: 20,
+                        status: "In Stock",
+                        image: ""
+                    }];
+                }
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (err) {
+                return [];
+            }
+        }
+
+        function getSyncedFlavors() {
+            try {
+                const raw = localStorage.getItem(FLAVORS_STORAGE_KEY);
+                if (raw === null) {
+                    return ["Chocolate", "White Chocolate", "Ube", "Strawberry", "Matcha"];
+                }
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) && parsed.length
+                    ? parsed
+                    : ["Chocolate", "White Chocolate", "Ube", "Strawberry", "Matcha"];
+            } catch (err) {
+                return ["Chocolate", "White Chocolate", "Ube", "Strawberry", "Matcha"];
+            }
+        }
+
+        function isAssortedBox(item) {
+            return String(item?.name || "").toLowerCase().includes("assorted");
+        }
+
+        function isItemSoldOut(item) {
+            const stockNum = Number(item.stock ?? 0);
+            const statusText = String(item.status || "").toLowerCase();
+            return stockNum <= 0 || statusText.includes("out of stock") || statusText.includes("sold out");
         }
 
         function saveCart() {
@@ -582,11 +734,22 @@
                 localStorage.setItem(SELECTED_BOX_KEY, JSON.stringify({
                     name: cart[0].name,
                     price: cart[0].price,
-                    qty: cart[0].qty
+                    qty: cart[0].qty,
+                    flavors: cart[0].flavors || []
                 }));
             } else {
                 localStorage.removeItem(SELECTED_BOX_KEY);
             }
+        }
+
+        function formatFlavorSummary(flavors) {
+            if (!Array.isArray(flavors) || !flavors.length) return "";
+            const total = flavors.reduce((sum, f) => sum + Number(f.qty || 0), 0);
+            const listText = flavors
+                .filter(f => Number(f.qty || 0) > 0)
+                .map(f => `${f.name} (${f.qty})`)
+                .join(", ");
+            return listText ? `${total}/${MAX_BOX_PIECES} pcs: ${listText}` : "";
         }
 
         function renderOrderSummary() {
@@ -595,7 +758,7 @@
             const totalEl = document.getElementById("orderGrandTotal");
 
             if (!cart.length) {
-                container.innerHTML = `<p class="order-item-meta">No box selected yet. Click + Add or Customize.</p>`;
+                container.innerHTML = `<p class="order-item-meta">No box selected yet. Click + Add to start an order.</p>`;
                 subtotalEl.textContent = "₱0.00";
                 totalEl.textContent = "₱0.00";
                 return;
@@ -605,11 +768,13 @@
             container.innerHTML = cart.map((item, idx) => {
                 const lineTotal = item.price * item.qty;
                 subtotal += lineTotal;
+                const flavorText = formatFlavorSummary(item.flavors);
                 return `
                     <div class="order-item-row">
                         <div>
-                            <div class="order-item-name">${item.name}</div>
+                            <div class="order-item-name"></div>
                             <div class="order-item-meta">₱${lineTotal.toFixed(2)}</div>
+                            ${flavorText ? `<div class="order-item-meta flavor-summary-line"></div>` : ""}
                         </div>
                         <div class="qty-controls">
                             <button type="button" class="qty-btn" data-action="dec" data-index="${idx}">-</button>
@@ -620,36 +785,301 @@
                 `;
             }).join("");
 
-            const deliveryFee = 45;
+            container.querySelectorAll(".order-item-name").forEach((el, idx) => {
+                el.textContent = cart[idx].name;
+            });
+            container.querySelectorAll(".flavor-summary-line").forEach((el, idx) => {
+                el.textContent = formatFlavorSummary(cart[idx].flavors);
+            });
+
+            const deliveryFee = 35;
             subtotalEl.textContent = `₱${subtotal.toFixed(2)}`;
             totalEl.textContent = `₱${(subtotal + deliveryFee).toFixed(2)}`;
         }
 
-        document.querySelectorAll(".add-order-item").forEach(btn => {
-            btn.addEventListener("click", () => {
-                const name = btn.dataset.box;
-                const price = Number(btn.dataset.price || 0);
-                const existing = cart.find(i => i.name === name);
-                if (existing) {
-                    existing.qty += 1;
-                } else {
-                    cart.push({ name, price, qty: 1 });
-                }
-                saveCart();
-                renderOrderSummary();
+        const flavorModal = document.getElementById("flavorPickerModal");
+        const flavorModalTitle = document.getElementById("flavorModalTitle");
+        const flavorCountBadge = document.getElementById("flavorCountBadge");
+        const flavorRowsContainer = document.getElementById("flavorRowsContainer");
+        const flavorLimitMsg = document.getElementById("flavorLimitMsg");
+        const closeFlavorModalBtn = document.getElementById("closeFlavorModalBtn");
+        const saveFlavorBoxBtn = document.getElementById("saveFlavorBoxBtn");
+
+        let activeFlavorBox = null;
+        let draftFlavorCounts = {};
+
+        function getDraftTotal() {
+            return Object.values(draftFlavorCounts).reduce((sum, v) => sum + Number(v || 0), 0);
+        }
+
+        function updateFlavorModalUI() {
+            const total = getDraftTotal();
+            if (flavorCountBadge) {
+                flavorCountBadge.textContent = `${total} / ${MAX_BOX_PIECES}`;
+                flavorCountBadge.classList.toggle("full", total >= MAX_BOX_PIECES);
+            }
+
+            flavorRowsContainer.querySelectorAll(".flavor-row").forEach(row => {
+                const fname = row.dataset.flavor;
+                const valEl = row.querySelector(".flavor-qty-val");
+                const incBtn = row.querySelector('[data-f-action="inc"]');
+                const currentVal = Number(draftFlavorCounts[fname] || 0);
+                if (valEl) valEl.textContent = String(currentVal);
+                if (incBtn) incBtn.disabled = total >= MAX_BOX_PIECES;
             });
+        }
+
+        function openFlavorModal(boxItem) {
+            activeFlavorBox = boxItem;
+            const availableFlavors = getSyncedFlavors();
+            draftFlavorCounts = {};
+            availableFlavors.forEach(f => {
+                draftFlavorCounts[f] = 0;
+            });
+
+            const existingCartBox = cart.find(c => c.name === boxItem.name);
+            const existingFlavors = Array.isArray(existingCartBox?.flavors) ? existingCartBox.flavors : [];
+            let runningTotal = 0;
+            existingFlavors.forEach(entry => {
+                if (Object.prototype.hasOwnProperty.call(draftFlavorCounts, entry.name)) {
+                    const allowed = Math.max(0, Math.min(Number(entry.qty || 0), MAX_BOX_PIECES - runningTotal));
+                    draftFlavorCounts[entry.name] = allowed;
+                    runningTotal += allowed;
+                }
+            });
+
+            if (flavorModalTitle) {
+                flavorModalTitle.textContent = `Pick Flavors — ${boxItem.name}`;
+            }
+            if (flavorLimitMsg) {
+                flavorLimitMsg.textContent = "";
+            }
+
+            flavorRowsContainer.innerHTML = availableFlavors.map(f => `
+                <div class="flavor-row" data-flavor="">
+                    <span class="flavor-row-name"></span>
+                    <div class="qty-controls">
+                        <button type="button" class="qty-btn" data-f-action="dec">-</button>
+                        <span class="flavor-qty-val">0</span>
+                        <button type="button" class="qty-btn" data-f-action="inc">+</button>
+                    </div>
+                </div>
+            `).join("");
+
+            const rows = flavorRowsContainer.querySelectorAll(".flavor-row");
+            availableFlavors.forEach((f, idx) => {
+                rows[idx].dataset.flavor = f;
+                rows[idx].querySelector(".flavor-row-name").textContent = f;
+            });
+
+            updateFlavorModalUI();
+            flavorModal.classList.add("open");
+        }
+
+        function closeFlavorModal() {
+            flavorModal.classList.remove("open");
+            activeFlavorBox = null;
+        }
+
+        flavorRowsContainer.addEventListener("click", e => {
+            const btn = e.target.closest(".qty-btn");
+            if (!btn) return;
+            const row = btn.closest(".flavor-row");
+            const fname = row?.dataset.flavor;
+            if (!fname) return;
+
+            const currentVal = Number(draftFlavorCounts[fname] || 0);
+            const total = getDraftTotal();
+
+            if (btn.dataset.fAction === "inc") {
+                if (total >= MAX_BOX_PIECES) {
+                    if (flavorLimitMsg) {
+                        flavorLimitMsg.textContent = `Maximum of ${MAX_BOX_PIECES} doughnuts per box reached.`;
+                    }
+                    return;
+                }
+                draftFlavorCounts[fname] = currentVal + 1;
+                if (flavorLimitMsg) flavorLimitMsg.textContent = "";
+            } else if (btn.dataset.fAction === "dec") {
+                if (currentVal > 0) {
+                    draftFlavorCounts[fname] = currentVal - 1;
+                    if (flavorLimitMsg) flavorLimitMsg.textContent = "";
+                }
+            }
+
+            updateFlavorModalUI();
         });
 
-        document.querySelectorAll(".select-box-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-                localStorage.setItem(SELECTED_BOX_KEY, JSON.stringify({
-                    name: btn.dataset.box,
-                    price: Number(btn.dataset.price || 0),
-                    qty: 1
-                }));
-                window.location.href = "/customer/checkout.html";
-            });
+        closeFlavorModalBtn.addEventListener("click", closeFlavorModal);
+        flavorModal.addEventListener("click", e => {
+            if (e.target === flavorModal) closeFlavorModal();
         });
+
+        saveFlavorBoxBtn.addEventListener("click", () => {
+            if (!activeFlavorBox) return;
+            const total = getDraftTotal();
+            if (total <= 0) {
+                if (flavorLimitMsg) {
+                    flavorLimitMsg.textContent = "Please select at least 1 doughnut flavor.";
+                }
+                return;
+            }
+            if (total > MAX_BOX_PIECES) {
+                if (flavorLimitMsg) {
+                    flavorLimitMsg.textContent = `Cannot exceed ${MAX_BOX_PIECES} doughnuts per box.`;
+                }
+                return;
+            }
+
+            const chosenItems = Object.entries(draftFlavorCounts)
+                .filter(([, qty]) => Number(qty) > 0)
+                .map(([name, qty]) => ({ name, qty: Number(qty) }));
+
+            const existing = cart.find(i => i.name === activeFlavorBox.name);
+            if (existing) {
+                existing.flavors = chosenItems;
+            } else {
+                cart.push({
+                    name: activeFlavorBox.name,
+                    price: Number(activeFlavorBox.price || 0),
+                    qty: 1,
+                    flavors: chosenItems
+                });
+            }
+
+            localStorage.setItem(FLAVOR_SELECTION_KEY, JSON.stringify({
+                boxName: activeFlavorBox.name,
+                maxPieces: MAX_BOX_PIECES,
+                totalPieces: total,
+                items: chosenItems
+            }));
+
+            saveCart();
+            renderOrderSummary();
+            closeFlavorModal();
+        });
+
+        function renderCategories(products) {
+            const categoryRow = document.getElementById("categoryRow");
+            if (!categoryRow) return;
+
+            const currentActive = categoryRow.querySelector(".cat-pill.active")?.dataset.category || "all";
+            const uniqueCategories = Array.from(
+                new Set(products.map(p => (p.category || "Classic Boxes").trim()).filter(Boolean))
+            );
+
+            categoryRow.innerHTML = `<button type="button" class="cat-pill ${currentActive === "all" ? "active" : ""}" data-category="all">All Boxes</button>`;
+
+            uniqueCategories.forEach(cat => {
+                const slug = cat.toLowerCase();
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = `cat-pill ${currentActive === slug ? "active" : ""}`;
+                btn.dataset.category = slug;
+                btn.textContent = cat;
+                categoryRow.appendChild(btn);
+            });
+
+            categoryRow.querySelectorAll(".cat-pill").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    categoryRow.querySelectorAll(".cat-pill").forEach(b => b.classList.remove("active"));
+                    btn.classList.add("active");
+                    applyFilters();
+                });
+            });
+        }
+
+        function renderMenuCards() {
+            const grid = document.getElementById("dishesGrid");
+            if (!grid) return;
+
+            const products = getSyncedProducts();
+            renderCategories(products);
+
+            cart = loadSavedCart();
+            renderOrderSummary();
+
+            if (!products.length) {
+                grid.innerHTML = `<p class="order-item-meta">No products available right now.</p>`;
+                return;
+            }
+
+            grid.innerHTML = "";
+            products.forEach(item => {
+                const soldOut = isItemSoldOut(item);
+                const price = Number(item.price || 0);
+                const category = item.category || "Classic Boxes";
+                const canPickFlavors = isAssortedBox(item);
+
+                const card = document.createElement("article");
+                card.className = `glass-panel dish-card ${soldOut ? "sold-out" : ""}`;
+                card.dataset.category = category.toLowerCase();
+                card.dataset.name = (item.name || "").toLowerCase();
+
+                const thumbHtml = item.image
+                    ? `<img src="${item.image}" alt="Doughnut Box">`
+                    : "🍩";
+
+                card.innerHTML = `
+                    <div>
+                        <div class="dish-thumb">${thumbHtml}</div>
+                        <span class="dish-cat"></span>
+                        <h3></h3>
+                        <p>${canPickFlavors ? "Pick your flavors (up to 21 doughnuts per box)." : "Freshly glazed box prepared daily."}</p>
+                        ${soldOut ? `<span class="sold-out-badge">Sold Out Today</span>` : ""}
+                    </div>
+                    <div class="dish-footer">
+                        <span class="dish-price">₱${price.toFixed(2)}</span>
+                        <div class="card-actions">
+                            ${canPickFlavors ? `<button type="button" class="pick-btn pick-flavors-btn" ${soldOut ? "disabled" : ""}>Pick Flavors</button>` : ""}
+                            <button type="button" class="add-btn add-order-item" ${soldOut ? "disabled" : ""}>
+                                ${soldOut ? "Sold Out Today" : "+ Add"}
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                card.querySelector(".dish-cat").textContent = category;
+                card.querySelector("h3").textContent = item.name || "Doughnut Box";
+
+                const pickBtn = card.querySelector(".pick-flavors-btn");
+                if (!soldOut && pickBtn) {
+                    pickBtn.addEventListener("click", () => {
+                        openFlavorModal({ name: item.name, price });
+                    });
+                }
+
+                const addBtn = card.querySelector(".add-order-item");
+                if (!soldOut && addBtn) {
+                    addBtn.addEventListener("click", () => {
+                        const existing = cart.find(i => i.name === item.name);
+                        if (existing) {
+                            existing.qty += 1;
+                        } else {
+                            cart.push({ name: item.name, price, qty: 1, flavors: [] });
+                        }
+                        saveCart();
+                        renderOrderSummary();
+                    });
+                }
+
+                grid.appendChild(card);
+            });
+
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const activeCat = document.querySelector("#categoryRow .cat-pill.active")?.dataset.category || "all";
+            const query = (document.getElementById("menuSearchInput")?.value || "").trim().toLowerCase();
+            const cards = document.querySelectorAll("#dishesGrid .dish-card");
+
+            cards.forEach(card => {
+                const matchCat = activeCat === "all" || card.dataset.category === activeCat;
+                const matchQuery = !query || (card.dataset.name || "").includes(query);
+                card.style.display = matchCat && matchQuery ? "" : "none";
+            });
+        }
 
         document.getElementById("orderSummaryItems").addEventListener("click", e => {
             const btn = e.target.closest(".qty-btn");
@@ -671,45 +1101,40 @@
         });
 
         document.getElementById("proceedCheckoutBtn").addEventListener("click", () => {
+            saveCart();
             if (!cart.length) {
+                const firstAvailable = getSyncedProducts().find(p => !isItemSoldOut(p));
+                if (!firstAvailable) {
+                    alert("All items are Sold Out Today.");
+                    return;
+                }
                 localStorage.setItem(SELECTED_BOX_KEY, JSON.stringify({
-                    name: "Classic Assorted Box",
-                    price: 125.00,
-                    qty: 1
+                    name: firstAvailable.name,
+                    price: Number(firstAvailable.price || 0),
+                    qty: 1,
+                    flavors: []
                 }));
             }
             window.location.href = "/customer/checkout.html";
         });
 
-        // Category & Search Filtering
-        const catButtons = document.querySelectorAll(".cat-pill");
         const searchInput = document.getElementById("menuSearchInput");
-        const cards = document.querySelectorAll(".dish-card");
-
-        function applyFilters() {
-            const activeCat = document.querySelector(".cat-pill.active")?.dataset.category || "all";
-            const query = (searchInput?.value || "").trim().toLowerCase();
-
-            cards.forEach(card => {
-                const matchCat = activeCat === "all" || card.dataset.category === activeCat;
-                const matchQuery = !query || (card.dataset.name || "").toLowerCase().includes(query);
-                card.style.display = matchCat && matchQuery ? "" : "none";
-            });
-        }
-
-        catButtons.forEach(btn => {
-            btn.addEventListener("click", () => {
-                catButtons.forEach(b => b.classList.remove("active"));
-                btn.classList.add("active");
-                applyFilters();
-            });
-        });
-
         if (searchInput) {
             searchInput.addEventListener("input", applyFilters);
         }
 
-        renderOrderSummary();
+        window.addEventListener("storage", e => {
+            if (e.key === PRODUCTS_STORAGE_KEY || e.key === FLAVORS_STORAGE_KEY || e.key === SELECTED_BOX_KEY || e.key === FLAVOR_SELECTION_KEY) {
+                renderMenuCards();
+            }
+        });
+        window.addEventListener("focus", renderMenuCards);
+        window.addEventListener("pageshow", () => {
+            cart = loadSavedCart();
+            renderOrderSummary();
+        });
+
+        renderMenuCards();
     })();
 </script>
 

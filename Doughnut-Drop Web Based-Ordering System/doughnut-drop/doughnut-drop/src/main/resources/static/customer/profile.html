@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doughnut Drop - Profile</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .app-shell {
+            display: grid;
+            grid-template-columns: 230px minmax(0, 1fr);
+            gap: 18px;
+            min-height: 100vh;
+            padding: 18px;
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        .left-sidebar {
+            padding: 20px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 20px;
+            position: sticky;
+            top: 18px;
+            height: calc(100vh - 36px);
+        }
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 10px 16px;
+            border-bottom: 1px solid rgba(255, 250, 245, 0.18);
+            text-decoration: none;
+            color: #fff;
+            font-size: 18px;
+            font-weight: 800;
+        }
+        .side-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 14px;
+        }
+        .side-nav a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: rgba(255, 250, 245, 0.85);
+            font-size: 14px;
+            font-weight: 600;
+            border: 1px solid transparent;
+            transition: background 0.18s, color 0.18s, border-color 0.18s;
+        }
+        .side-nav a:hover {
+            background: rgba(255, 250, 245, 0.12);
+            color: #fff;
+        }
+        .side-nav a.active {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+            color: #fff;
+            font-weight: 700;
+            border-color: rgba(255, 250, 245, 0.35);
+            box-shadow: 0 8px 20px rgba(224, 59, 139, 0.35);
+        }
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: rgba(255, 250, 245, 0.12);
+            border: 1px solid rgba(255, 250, 245, 0.35);
+            color: #fffaf5;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.18s, border-color 0.18s;
+        }
+        .logout-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .main-col {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+        .top-bar {
+            padding: 16px 22px;
+        }
+        .top-bar h1 {
+            margin: 0 0 4px;
+            font-size: 24px;
+            font-weight: 800;
+            color: #fff;
+        }
+        .top-bar p {
+            margin: 0;
+            font-size: 13px;
+            color: rgba(255, 250, 245, 0.8);
+        }
+
+        .profile-card {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        .avatar-section {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 18px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid rgba(255, 250, 245, 0.16);
+        }
+        .avatar-frame {
+            width: 92px;
+            height: 92px;
+            border-radius: 999px;
+            border: 2px solid rgba(255, 141, 196, 0.75);
+            background: rgba(255, 250, 245, 0.12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: 800;
+            color: #fff;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .avatar-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .avatar-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .avatar-meta h2 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            color: #fff;
+        }
+        .avatar-meta p {
+            margin: 0;
+            font-size: 12.5px;
+            color: rgba(255, 250, 245, 0.78);
+        }
+        .avatar-btns {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .form-field.full-span {
+            grid-column: 1 / -1;
+        }
+        .form-field label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #ffb6da;
+            letter-spacing: 0.02em;
+        }
+        .form-field input,
+        .form-field textarea {
+            width: 100%;
+            padding: 11px 13px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 250, 245, 0.3);
+            background: rgba(255, 250, 245, 0.1);
+            color: #fff;
+            font-size: 13.5px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.16s, background 0.16s;
+        }
+        .form-field input:focus,
+        .form-field textarea:focus {
+            border-color: #ff8dc4;
+            background: rgba(255, 250, 245, 0.14);
+        }
+        .form-field input:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            background: rgba(255, 250, 245, 0.05);
+        }
+        .form-field textarea {
+            min-height: 78px;
+            resize: vertical;
+        }
+        .field-hint {
+            font-size: 12px;
+            color: rgba(255, 250, 245, 0.78);
+            line-height: 1.4;
+        }
+        .field-hint.locked {
+            color: #fcd34d;
+            font-weight: 700;
+        }
+
+        .feedback-msg {
+            min-height: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fecaca;
+        }
+        .feedback-msg.success {
+            color: #bbf7d0;
+        }
+
+        .profile-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            padding-top: 8px;
+        }
+
+        .confirm-modal-card {
+            max-width: 390px;
+            text-align: center;
+        }
+        .confirm-modal-card h2 {
+            margin: 0 0 8px;
+            font-size: 19px;
+            font-weight: 800;
+            color: #fff;
+        }
+        .confirm-modal-card p {
+            margin: 0 0 18px;
+            font-size: 13px;
+            color: rgba(255, 250, 245, 0.8);
+        }
+        .confirm-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        @media (max-width: 820px) {
+            .app-shell {
+                grid-template-columns: 1fr;
+                padding: 12px;
+            }
+            .left-sidebar {
+                position: static;
+                height: auto;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="customer-body">
+
+<div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="glass-panel left-sidebar">
+        <div>
+            <a href="/customer/menu.html" class="brand-logo">
+                <span>🍩</span>
+                <span>Doughnut Drop</span>
+            </a>
+            <nav class="side-nav" aria-label="Customer Navigation">
+                <a href="/customer/menu.html">Menu</a>
+                <a href="/customer/my-Orders.html">My Orders</a>
+                <a href="/customer/profile.html" class="active">Profile</a>
+            </nav>
+        </div>
+
+        <button type="button" id="customerLogoutLink" class="logout-btn">Logout</button>
+    </aside>
+
+    <!-- Main Profile Column -->
+    <main class="main-col">
+        <header class="glass-panel top-bar">
+            <h1>My Profile</h1>
+            <p>Your account details are loaded automatically. Edit and click Save Changes anytime.</p>
+        </header>
+
+        <form id="profileForm" class="glass-panel profile-card">
+            <div class="avatar-section">
+                <div class="avatar-frame" id="profileAvatarFrame">🍩</div>
+                <div class="avatar-meta">
+                    <h2 id="profileDisplayHeading">Doughnut Lover</h2>
+                    <p>Upload a profile picture (JPG, PNG, or WebP).</p>
+                    <div class="avatar-btns">
+                        <label for="avatarFileInput" class="btn-secondary">Upload Photo</label>
+                        <input type="file" id="avatarFileInput" accept="image/*" style="display: none;">
+                        <button type="button" id="removeAvatarBtn" class="btn-secondary">Remove Photo</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="fullNameInput">Full Name</label>
+                    <input type="text" id="fullNameInput" placeholder="Enter your full name" required>
+                </div>
+
+                <div class="form-field">
+                    <label for="usernameInput">Username</label>
+                    <input type="text" id="usernameInput" placeholder="Enter username" required>
+                    <span id="usernameCooldownHint" class="field-hint">
+                        Username can only be changed once every 30 days (1 month).
+                    </span>
+                </div>
+
+                <div class="form-field full-span">
+                    <label for="phoneNumberInput">Phone Number</label>
+                    <input type="tel" id="phoneNumberInput" placeholder="Account phone number">
+                    <span id="phoneSourceHint" class="field-hint">
+                        Automatically loaded from your account registration details.
+                    </span>
+                </div>
+
+                <div class="form-field full-span">
+                    <label for="defaultAddressInput">Default Delivery Address</label>
+                    <textarea id="defaultAddressInput" placeholder="Enter your default street, barangay, city, or landmark..."></textarea>
+                    <span class="field-hint">
+                        Automatically loaded from your account and used as your default delivery address.
+                    </span>
+                </div>
+            </div>
+
+            <div id="profileFeedback" class="feedback-msg"></div>
+
+            <div class="profile-actions">
+                <button type="submit" class="btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </main>
+</div>
+
+<!-- Logout Confirmation Modal -->
+<div id="logoutConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle">
+    <div class="modal-card confirm-modal-card">
+        <h2 id="logoutConfirmTitle">Are you sure you want to log out?</h2>
+        <p>Your current unchecked box items will stay saved for your next visit.</p>
+        <div class="confirm-actions">
+            <button type="button" id="logoutNoBtn" class="btn-secondary">No</button>
+            <button type="button" id="logoutYesBtn" class="btn-primary">Yes</button>
+        </div>
+    </div>
+</div>
+
+<script src="/js/customer.js"></script>
+<script>
+    (function () {
+        const CURRENT_USER_KEY = "dd_current_user_v1";
+        const DEFAULT_ADDRESS_KEY = "dd_default_delivery_address_v1";
+        const ACCOUNT_LIST_KEYS = ["dd_users_v1", "dd_accounts_v1", "users", "registeredUsers"];
+        const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+
+        const logoutLink = document.getElementById("customerLogoutLink");
+        const logoutModal = document.getElementById("logoutConfirmModal");
+        const logoutYesBtn = document.getElementById("logoutYesBtn");
+        const logoutNoBtn = document.getElementById("logoutNoBtn");
+
+        logoutLink?.addEventListener("click", () => {
+            logoutModal?.classList.add("open");
+        });
+        logoutNoBtn?.addEventListener("click", () => {
+            logoutModal?.classList.remove("open");
+        });
+        logoutModal?.addEventListener("click", e => {
+            if (e.target === logoutModal) logoutModal.classList.remove("open");
+        });
+        logoutYesBtn?.addEventListener("click", () => {
+            localStorage.removeItem(CURRENT_USER_KEY);
+            window.location.href = "/auth/login.html";
+        });
+
+        function findMatchedAccountRecord(userObj) {
+            for (const key of ACCOUNT_LIST_KEYS) {
+                try {
+                    const raw = JSON.parse(localStorage.getItem(key) || "null");
+                    if (Array.isArray(raw)) {
+                        const matched = raw.find(u =>
+                                u && typeof u === "object" && (
+                                    (userObj?.username && u.username && String(u.username).toLowerCase() === String(userObj.username).toLowerCase()) ||
+                                    (userObj?.email && u.email && String(u.email).toLowerCase() === String(userObj.email).toLowerCase()) ||
+                                    (userObj?.id && u.id && String(u.id) === String(userObj.id))
+                                )
+                        );
+                        if (matched) return matched;
+                    }
+                } catch (err) {}
+            }
+            return null;
+        }
+
+        function pickFirstNonEmpty(sources, fields) {
+            for (const src of sources) {
+                if (!src || typeof src !== "object") continue;
+                for (const field of fields) {
+                    const val = src[field];
+                    if (val !== undefined && val !== null && String(val).trim() !== "") {
+                        return String(val).trim();
+                    }
+                }
+            }
+            return "";
+        }
+
+        function loadUserProfile() {
+            let userObj = {};
+            try {
+                const raw = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || "null");
+                if (raw && typeof raw === "object") {
+                    userObj = { ...raw };
+                }
+            } catch (err) {}
+
+            const matchedAccount = findMatchedAccountRecord(userObj);
+            const sources = [userObj, matchedAccount];
+
+            const savedAddress = localStorage.getItem(DEFAULT_ADDRESS_KEY) || "";
+            const fullName = pickFirstNonEmpty(sources, ["fullName", "name", "displayName"]);
+            const username = pickFirstNonEmpty(sources, ["username", "userName"]) || "Customer01";
+            const phone = pickFirstNonEmpty(sources, ["phone", "phoneNumber", "contactNumber", "mobile", "mobileNumber"]);
+            const defaultAddress = pickFirstNonEmpty(sources, ["defaultAddress", "deliveryAddress", "address"]) || String(savedAddress).trim();
+            const avatar = pickFirstNonEmpty(sources, ["avatar", "profilePicture", "photo", "photoUrl"]);
+
+            const rawChangedAt = userObj.usernameChangedAt ?? matchedAccount?.usernameChangedAt ?? null;
+            const parsedChangedAt = rawChangedAt !== null ? Number(rawChangedAt) : null;
+
+            return {
+                fullName,
+                username,
+                phone,
+                defaultAddress,
+                avatar,
+                usernameChangedAt: parsedChangedAt && Number.isFinite(parsedChangedAt) ? parsedChangedAt : null,
+                raw: { ...(matchedAccount || {}), ...userObj }
+            };
+        }
+
+        let profile = loadUserProfile();
+        let draftAvatar = profile.avatar;
+
+        const avatarFrame = document.getElementById("profileAvatarFrame");
+        const displayHeading = document.getElementById("profileDisplayHeading");
+        const avatarFileInput = document.getElementById("avatarFileInput");
+        const removeAvatarBtn = document.getElementById("removeAvatarBtn");
+        const fullNameInput = document.getElementById("fullNameInput");
+        const usernameInput = document.getElementById("usernameInput");
+        const usernameCooldownHint = document.getElementById("usernameCooldownHint");
+        const phoneNumberInput = document.getElementById("phoneNumberInput");
+        const phoneSourceHint = document.getElementById("phoneSourceHint");
+        const defaultAddressInput = document.getElementById("defaultAddressInput");
+        const feedbackEl = document.getElementById("profileFeedback");
+        const form = document.getElementById("profileForm");
+
+        function renderAvatar() {
+            if (!avatarFrame) return;
+            if (draftAvatar) {
+                avatarFrame.innerHTML = `<img src="${draftAvatar}" alt="Profile Picture">`;
+            } else {
+                const label = (fullNameInput?.value || profile.fullName || profile.username || "DD").trim();
+                const initials = label
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map(part => part[0]?.toUpperCase() || "")
+                    .join("");
+                avatarFrame.textContent = initials || "🍩";
+            }
+        }
+
+        function refreshUsernameCooldownUI() {
+            if (!usernameInput || !usernameCooldownHint) return;
+            const lastChanged = profile.usernameChangedAt;
+            if (lastChanged && Number.isFinite(lastChanged)) {
+                const unlockTime = lastChanged + ONE_MONTH_MS;
+                const remainingMs = unlockTime - Date.now();
+                if (remainingMs > 0) {
+                    const daysLeft = Math.ceil(remainingMs / (24 * 60 * 60 * 1000));
+                    const unlockDateStr = new Date(unlockTime).toLocaleDateString("en-PH", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric"
+                    });
+                    usernameInput.disabled = true;
+                    usernameCooldownHint.textContent = `Username locked for 1 month after last change (${daysLeft} day(s) left • available ${unlockDateStr}).`;
+                    usernameCooldownHint.classList.add("locked");
+                    return;
+                }
+            }
+
+            usernameInput.disabled = false;
+            usernameCooldownHint.textContent = "You can change your username once every 1 month (30 days).";
+            usernameCooldownHint.classList.remove("locked");
+        }
+
+        function populateForm() {
+            if (displayHeading) {
+                displayHeading.textContent = profile.fullName || profile.username || "Doughnut Lover";
+            }
+            if (fullNameInput) fullNameInput.value = profile.fullName;
+            if (usernameInput) usernameInput.value = profile.username;
+            if (phoneNumberInput) phoneNumberInput.value = profile.phone;
+            if (defaultAddressInput) defaultAddressInput.value = profile.defaultAddress;
+
+            if (phoneSourceHint) {
+                phoneSourceHint.textContent = profile.phone
+                    ? "Automatically filled from your account registration number."
+                    : "No phone number found in saved account data — you can type it here and save.";
+            }
+
+            renderAvatar();
+            refreshUsernameCooldownUI();
+        }
+
+        fullNameInput?.addEventListener("input", () => {
+            if (displayHeading) {
+                displayHeading.textContent = fullNameInput.value.trim() || profile.username || "Doughnut Lover";
+            }
+            if (!draftAvatar) renderAvatar();
+        });
+
+        avatarFileInput?.addEventListener("change", () => {
+            const file = avatarFileInput.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                draftAvatar = String(reader.result || "");
+                renderAvatar();
+                if (feedbackEl) {
+                    feedbackEl.textContent = "Photo ready — click Save Changes to keep it.";
+                    feedbackEl.classList.remove("success");
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+
+        removeAvatarBtn?.addEventListener("click", () => {
+            draftAvatar = "";
+            if (avatarFileInput) avatarFileInput.value = "";
+            renderAvatar();
+            if (feedbackEl) {
+                feedbackEl.textContent = "Profile photo removed — click Save Changes to apply.";
+                feedbackEl.classList.remove("success");
+            }
+        });
+
+        function syncAccountLists(oldUsername, updatedFields) {
+            for (const key of ACCOUNT_LIST_KEYS) {
+                try {
+                    const raw = JSON.parse(localStorage.getItem(key) || "null");
+                    if (Array.isArray(raw)) {
+                        let changed = false;
+                        const nextList = raw.map(u => {
+                            if (!u || typeof u !== "object") return u;
+                            const match =
+                                (oldUsername && u.username && String(u.username).toLowerCase() === String(oldUsername).toLowerCase()) ||
+                                (updatedFields.username && u.username && String(u.username).toLowerCase() === String(updatedFields.username).toLowerCase()) ||
+                                (profile.raw?.email && u.email && String(u.email).toLowerCase() === String(profile.raw.email).toLowerCase());
+                            if (match) {
+                                changed = true;
+                                return { ...u, ...updatedFields };
+                            }
+                            return u;
+                        });
+                        if (changed) {
+                            localStorage.setItem(key, JSON.stringify(nextList));
+                        }
+                    }
+                } catch (err) {}
+            }
+        }
+
+        form?.addEventListener("submit", e => {
+            e.preventDefault();
+            if (feedbackEl) {
+                feedbackEl.textContent = "";
+                feedbackEl.classList.remove("success");
+            }
+
+            const newFullName = (fullNameInput?.value || "").trim();
+            const newUsername = (usernameInput?.value || "").trim();
+            const newPhone = (phoneNumberInput?.value || "").trim();
+            const newAddress = (defaultAddressInput?.value || "").trim();
+
+            if (!newFullName) {
+                if (feedbackEl) feedbackEl.textContent = "Please enter your full name.";
+                fullNameInput?.focus();
+                return;
+            }
+
+            if (!newUsername) {
+                if (feedbackEl) feedbackEl.textContent = "Username cannot be empty.";
+                usernameInput?.focus();
+                return;
+            }
+
+            let nextUsername = profile.username;
+            let nextChangedAt = profile.usernameChangedAt;
+
+            if (newUsername !== profile.username) {
+                const lastChanged = profile.usernameChangedAt;
+                if (lastChanged && Number.isFinite(lastChanged) && (Date.now() - lastChanged) < ONE_MONTH_MS) {
+                    if (feedbackEl) {
+                        feedbackEl.textContent = "You can only change your username once every 1 month.";
+                    }
+                    usernameInput.value = profile.username;
+                    refreshUsernameCooldownUI();
+                    return;
+                }
+                nextUsername = newUsername;
+                nextChangedAt = Date.now();
+            }
+
+            const updatedFields = {
+                fullName: newFullName,
+                name: newFullName,
+                username: nextUsername,
+                phone: newPhone,
+                phoneNumber: newPhone,
+                defaultAddress: newAddress,
+                address: newAddress,
+                avatar: draftAvatar,
+                usernameChangedAt: nextChangedAt
+            };
+
+            const updatedUser = {
+                ...profile.raw,
+                ...updatedFields
+            };
+
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(updatedUser));
+            syncAccountLists(profile.username, updatedFields);
+
+            if (newAddress) {
+                localStorage.setItem(DEFAULT_ADDRESS_KEY, newAddress);
+            } else {
+                localStorage.removeItem(DEFAULT_ADDRESS_KEY);
+            }
+
+            profile = loadUserProfile();
+            draftAvatar = profile.avatar;
+            populateForm();
+
+            if (feedbackEl) {
+                feedbackEl.textContent = "All profile changes saved!";
+                feedbackEl.classList.add("success");
+            }
+        });
+
+        populateForm();
+    })();
+</script>
+
+</body>
+</html>

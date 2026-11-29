@@ -12,6 +12,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/doughnuts")
+@CrossOrigin(origins = "*")
 public class DoughnutController {
 
     private final DoughnutService service;

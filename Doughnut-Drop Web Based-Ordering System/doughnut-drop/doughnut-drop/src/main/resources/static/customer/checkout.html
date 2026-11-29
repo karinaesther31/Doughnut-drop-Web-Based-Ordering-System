@@ -5,112 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Doughnut Drop - Checkout</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-            min-height: 100vh;
-            background:
-                    linear-gradient(rgba(28, 15, 10, 0.56), rgba(28, 15, 10, 0.68)),
-                    url("/images/hero-donuts.jpg") center / cover fixed no-repeat;
-            color: #fffaf5;
-        }
-
-        .customer-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 14px;
-            margin: 16px 18px 0;
-            padding: 14px 22px;
-            background: rgba(42, 24, 16, 0.48);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border: 1px solid rgba(255, 250, 245, 0.32);
-            border-radius: 20px;
-            box-shadow: 0 16px 36px rgba(24, 12, 8, 0.3);
-            position: sticky;
-            top: 16px;
-            z-index: 20;
-        }
-
-        .customer-brand {
-            text-decoration: none;
-            color: #fff;
-            font-size: 18px;
-            font-weight: 800;
-            letter-spacing: 0.02em;
-        }
-
-        .customer-header nav {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .customer-header nav a {
-            text-decoration: none;
-            color: rgba(255, 250, 245, 0.85);
-            font-size: 14px;
-            font-weight: 700;
-            padding: 8px 14px;
-            border-radius: 999px;
-            border: 1px solid transparent;
-            transition: background 0.18s, color 0.18s, border-color 0.18s;
-        }
-
-        .customer-header nav a:hover,
-        .customer-header nav a.active {
-            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
-            color: #fff;
-            border-color: rgba(255, 250, 245, 0.35);
-        }
-
-        .customer-main {
-            max-width: 780px;
-            margin: 0 auto;
-            padding: 28px 18px 48px;
-        }
-
-        .menu-heading {
-            margin-bottom: 20px;
-        }
-
-        .menu-heading h1 {
-            margin: 0 0 6px;
-            font-size: 28px;
-            font-weight: 800;
-            color: #fff;
-        }
-
-        .menu-heading p {
-            margin: 0;
-            font-size: 14px;
-            color: rgba(255, 250, 245, 0.85);
-        }
-
-        .checkout-card {
-            background: rgba(42, 24, 16, 0.48);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border: 1px solid rgba(255, 250, 245, 0.32);
-            border-radius: 22px;
-            padding: 24px;
-            box-shadow: 0 20px 45px rgba(24, 12, 8, 0.35);
-            color: #fffaf5;
-        }
-
-        .checkout-card h2 {
-            margin: 0 0 16px;
-            font-size: 19px;
-            font-weight: 800;
-            color: #fff;
-        }
-
         #checkoutFlavors {
             display: flex;
             flex-direction: column;
@@ -121,69 +17,278 @@
             color: rgba(255, 250, 245, 0.9);
         }
 
-        .checkout-total {
+        .option-section {
+            padding: 16px 0;
+            border-bottom: 1px solid rgba(255, 250, 245, 0.18);
+        }
+
+        .option-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #ffb6da;
+            margin-bottom: 10px;
+        }
+
+        .choice-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .choice-card {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 250, 245, 0.25);
+            background: rgba(255, 250, 245, 0.07);
+            color: #fffaf5;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.16s, background 0.16s;
+        }
+
+        .choice-card:hover {
+            border-color: #ff8dc4;
+            background: rgba(255, 250, 245, 0.13);
+        }
+
+        .choice-card.active {
+            background: rgba(224, 59, 139, 0.24);
+            border-color: #ff8dc4;
+            box-shadow: 0 0 0 1px #ff8dc4;
+        }
+
+        .choice-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .choice-sub {
+            font-size: 12px;
+            color: rgba(255, 250, 245, 0.78);
+        }
+
+        .delivery-details-box {
+            margin-top: 12px;
+        }
+
+        .map-wrapper {
+            margin-top: 12px;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 250, 245, 0.3);
+            background: rgba(24, 12, 8, 0.6);
+        }
+
+        #deliveryMap {
+            width: 100%;
+            height: 260px;
+            z-index: 1;
+        }
+
+        .map-toolbar {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 16px 0;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 12px;
+            background: rgba(28, 15, 10, 0.75);
+            font-size: 12px;
+            color: rgba(255, 250, 245, 0.88);
+        }
+
+        .map-action-btn {
+            padding: 6px 12px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 250, 245, 0.35);
+            background: rgba(255, 250, 245, 0.14);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .map-action-btn:hover {
+            border-color: #ff8dc4;
+            background: rgba(224, 59, 139, 0.35);
+        }
+
+        .field-row {
+            margin-top: 12px;
+        }
+
+        .field-row label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: rgba(255, 250, 245, 0.88);
+            margin-bottom: 6px;
+        }
+
+        .field-row input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 250, 245, 0.32);
+            background: rgba(255, 250, 245, 0.1);
+            color: #fff;
+            font-size: 13.5px;
+            outline: none;
+        }
+
+        .field-row input::placeholder {
+            color: rgba(255, 250, 245, 0.65);
+        }
+
+        .distance-helper {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #ffb6da;
+        }
+
+        .checkout-line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
             border-bottom: 1px solid rgba(255, 250, 245, 0.18);
-            font-size: 16px;
+            font-size: 15px;
             color: #fffaf5;
         }
 
         .checkout-total strong {
-            font-size: 18px;
+            font-size: 19px;
             font-weight: 800;
             color: #ff8dc4;
         }
 
-        .checkout-actions {
+        .checkout-feedback {
+            min-height: 20px;
+            margin-top: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fecaca;
+        }
+
+        /* GrabFood-style Post-Order Tracker Panel */
+        .tracker-panel {
+            display: none;
+        }
+        .tracker-panel.active {
+            display: block;
+        }
+        .tracker-banner {
             display: flex;
             align-items: center;
-            justify-content: flex-end;
+            justify-content: space-between;
             flex-wrap: wrap;
             gap: 12px;
-            margin-top: 20px;
+            padding: 16px 18px;
+            border-radius: 16px;
+            background: rgba(224, 59, 139, 0.22);
+            border: 1px solid rgba(255, 141, 196, 0.45);
+            margin-bottom: 18px;
         }
-
-        .btn-secondary {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            text-decoration: none;
-            padding: 10px 18px;
-            border-radius: 10px;
+        .tracker-pill {
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(255, 250, 245, 0.14);
             border: 1px solid rgba(255, 250, 245, 0.35);
-            background: rgba(255, 250, 245, 0.12);
-            color: #fffaf5;
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background 0.18s, border-color 0.18s;
+            font-size: 12px;
+            font-weight: 800;
+            color: #ffb6da;
+        }
+        .tracker-steps {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin: 18px 0;
+        }
+        .step-box {
+            padding: 12px;
+            border-radius: 14px;
+            background: rgba(255, 250, 245, 0.06);
+            border: 1px solid rgba(255, 250, 245, 0.18);
+            text-align: center;
+        }
+        .step-box.done {
+            background: rgba(224, 59, 139, 0.24);
+            border-color: #ff8dc4;
+        }
+        .step-box.current {
+            background: rgba(255, 141, 196, 0.26);
+            border-color: #fff;
+            box-shadow: 0 0 0 1px #ff8dc4;
+        }
+        .step-icon {
+            font-size: 20px;
+            display: block;
+            margin-bottom: 6px;
+        }
+        .step-label {
+            font-size: 12px;
+            font-weight: 800;
+            color: #fff;
+            display: block;
+        }
+        .receipt-box {
+            padding: 14px 16px;
+            border-radius: 16px;
+            background: rgba(255, 250, 245, 0.08);
+            border: 1px solid rgba(255, 250, 245, 0.18);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 13.5px;
+        }
+        .receipt-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
         }
 
-        .btn-secondary:hover {
-            background: rgba(255, 250, 245, 0.22);
-            border-color: #ff8dc4;
+        .confirm-modal-card {
+            max-width: 390px;
+            text-align: center;
+        }
+        .confirm-modal-card h2 {
+            margin: 0 0 8px;
+            font-size: 19px;
+            font-weight: 800;
+            color: #fff;
+        }
+        .confirm-modal-card p {
+            margin: 0 0 18px;
+            font-size: 13px;
+            color: rgba(255, 250, 245, 0.8);
+        }
+        .confirm-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        @media (max-width: 700px) {
+            .tracker-steps {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
 
         @media (max-width: 600px) {
-            .customer-header {
-                margin: 12px 12px 0;
-                padding: 12px 16px;
-                position: static;
-            }
-            .checkout-card {
-                padding: 18px;
-            }
-            .checkout-actions {
-                flex-direction: column;
-                align-items: stretch;
+            .choice-grid {
+                grid-template-columns: 1fr;
             }
         }
     </style>
 </head>
-<body>
+<body class="customer-body">
 
 <header class="customer-header">
     <a href="/customer/menu.html" class="customer-brand">
@@ -192,30 +297,98 @@
 
     <nav>
         <a href="/customer/menu.html">Menu</a>
-        <a href="/customer/my-orders.html">My Orders</a>
+        <a href="/customer/my-Orders.html">My Orders</a>
         <a href="/customer/profile.html">Profile</a>
-        <a href="/auth/login.html">Logout</a>
+        <button type="button" id="customerLogoutLink" class="header-logout-btn">Logout</button>
     </nav>
 </header>
 
 <main class="customer-main">
     <section class="menu-heading">
-        <h1>Checkout</h1>
-        <p>Review your custom doughnut box before placing your order.</p>
+        <h1 id="pageMainHeading">Checkout</h1>
+        <p id="pageSubHeading">Pin your delivery spot on the map or choose Pick Up, then pick your payment method.</p>
     </section>
 
-    <section class="checkout-card">
-
-        <h2>21-Piece Doughnut Box</h2>
+    <!-- Checkout Form View -->
+    <section class="checkout-card" id="checkoutFormView">
+        <h2 id="checkoutBoxTitle">Classic Assorted Box</h2>
 
         <div id="checkoutFlavors">
             <p>No flavor selection found.</p>
         </div>
 
-        <div class="checkout-total">
+        <div class="option-section">
+            <span class="option-label">Order Fulfillment</span>
+            <div class="choice-grid" id="fulfillmentOptions">
+                <button type="button" class="choice-card active" data-fulfillment="delivery">
+                    <span class="choice-title">🚚 Delivery</span>
+                    <span class="choice-sub">Pin your location on the map (starts at ₱35.00)</span>
+                </button>
+                <button type="button" class="choice-card" data-fulfillment="pickup">
+                    <span class="choice-title">🏪 Pick Up</span>
+                    <span class="choice-sub">Pick up yourself at the store (₱0.00 shipping fee)</span>
+                </button>
+            </div>
+
+            <div class="delivery-details-box" id="deliveryDetailsBox">
+                <div class="map-wrapper">
+                    <div id="deliveryMap"></div>
+                    <div class="map-toolbar">
+                        <span>Click anywhere on the map or drag the pin to set your drop-off spot.</span>
+                        <button type="button" id="useMyLocationBtn" class="map-action-btn">📍 Use My GPS</button>
+                    </div>
+                </div>
+
+                <div class="field-row">
+                    <label for="deliveryAddressInput">Delivery Address / Pin Coordinates</label>
+                    <input type="text" id="deliveryAddressInput" placeholder="Click the map or enter street, barangay, or landmark...">
+                    <div class="distance-helper" id="distanceRateHelper">
+                        Rate: ₱35.00 up to 3 km + ₱8.00 per additional km from Doughnut Drop store
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="option-section">
+            <span class="option-label">Payment Method</span>
+            <div class="choice-grid" id="paymentOptions">
+                <button type="button" class="choice-card active" data-payment="Cash">
+                    <span class="choice-title">💵 Cash</span>
+                    <span class="choice-sub">Pay upon delivery or pick-up</span>
+                </button>
+                <button type="button" class="choice-card" data-payment="Online Payment">
+                    <span class="choice-title">💳 Online Payment</span>
+                    <span class="choice-sub">GCash, Maya, or digital transfer</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="checkout-line">
             <span>Total Pieces</span>
             <strong id="checkoutTotal">0 / 21</strong>
         </div>
+
+        <div class="checkout-line">
+            <span>Distance from Store</span>
+            <strong id="checkoutDistanceLabel">0.0 km</strong>
+        </div>
+
+        <div class="checkout-line">
+            <span>Subtotal</span>
+            <strong id="checkoutSubtotal">₱0.00</strong>
+        </div>
+
+        <div class="checkout-line">
+            <span>Shipping Fee</span>
+            <strong id="checkoutShippingFee">₱35.00</strong>
+        </div>
+
+        <div class="checkout-total">
+            <span>Total Amount</span>
+            <strong id="checkoutPriceTotal">₱0.00</strong>
+        </div>
+
+        <div id="checkoutFeedback" class="checkout-feedback"></div>
 
         <div class="checkout-actions">
             <a href="/customer/menu.html" class="btn-secondary">
@@ -226,11 +399,492 @@
                 Place Order
             </button>
         </div>
+    </section>
 
+    <!-- Post-Order Live Status & Receipt View -->
+    <section class="checkout-card tracker-panel" id="orderTrackerView">
+        <div class="tracker-banner">
+            <div>
+                <h2 style="margin: 0 0 4px;">🎉 Order Placed!</h2>
+                <p id="trackerSubtitle" style="margin: 0; font-size: 13px; color: rgba(255, 250, 245, 0.85);">
+                    Your freshly glazed doughnuts are being prepared.
+                </p>
+            </div>
+            <span id="trackerOrderIdBadge" class="tracker-pill">ORD-0000</span>
+        </div>
+
+        <div class="tracker-steps" id="trackerStepsGrid"></div>
+
+        <div class="receipt-box" id="orderReceiptDetails"></div>
+
+        <div class="checkout-actions">
+            <button type="button" id="advanceStatusBtn" class="btn-secondary">
+                Next Status
+            </button>
+            <a href="/customer/my-Orders.html" class="btn-secondary">
+                My Orders
+            </a>
+            <a href="/customer/menu.html" class="btn-primary">
+                Order Again
+            </a>
+        </div>
     </section>
 </main>
 
+<!-- Logout Confirmation Modal -->
+<div id="logoutConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle">
+    <div class="modal-card confirm-modal-card">
+        <h2 id="logoutConfirmTitle">Are you sure you want to log out?</h2>
+        <p>Your current unchecked box items will stay saved for your next visit.</p>
+        <div class="confirm-actions">
+            <button type="button" id="logoutNoBtn" class="btn-secondary">No</button>
+            <button type="button" id="logoutYesBtn" class="btn-primary">Yes</button>
+        </div>
+    </div>
+</div>
+
 <script src="/js/customer.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    (function () {
+        const CURRENT_USER_KEY = "dd_current_user_v1";
+        const SELECTED_BOX_KEY = "dd_selected_box_v1";
+        const FLAVOR_SELECTION_KEY = "dd_flavor_selection_v1";
+        const ORDERS_STORAGE_KEY = "dd_orders_v1";
+        const STORE_LOCATION_KEY = "dd_store_location_v1";
+        const DEFAULT_ADDRESS_KEY = "dd_default_delivery_address_v1";
+
+        const DEFAULT_STORE = {
+            name: "Doughnut Drop Store",
+            lat: 13.1391,
+            lng: 123.7436
+        };
+
+        const BASE_FEE = 35;
+        const BASE_KM = 3;
+        const PER_EXTRA_KM_FEE = 8;
+
+        const logoutLink = document.getElementById("customerLogoutLink");
+        const logoutModal = document.getElementById("logoutConfirmModal");
+        const logoutYesBtn = document.getElementById("logoutYesBtn");
+        const logoutNoBtn = document.getElementById("logoutNoBtn");
+
+        logoutLink?.addEventListener("click", () => {
+            logoutModal?.classList.add("open");
+        });
+        logoutNoBtn?.addEventListener("click", () => {
+            logoutModal?.classList.remove("open");
+        });
+        logoutModal?.addEventListener("click", e => {
+            if (e.target === logoutModal) logoutModal.classList.remove("open");
+        });
+        logoutYesBtn?.addEventListener("click", () => {
+            localStorage.removeItem(CURRENT_USER_KEY);
+            window.location.href = "/auth/login.html";
+        });
+
+        function getStoreLocation() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORE_LOCATION_KEY) || "null");
+                const lat = Number(saved?.lat);
+                const lng = Number(saved?.lng);
+                if (Number.isFinite(lat) && Number.isFinite(lng)) {
+                    return {
+                        name: (saved?.name || DEFAULT_STORE.name).trim() || DEFAULT_STORE.name,
+                        lat,
+                        lng
+                    };
+                }
+            } catch (err) {}
+            return { ...DEFAULT_STORE };
+        }
+
+        let storeLocation = getStoreLocation();
+
+        let selectedBox = null;
+        try {
+            selectedBox = JSON.parse(localStorage.getItem(SELECTED_BOX_KEY) || "null");
+        } catch (err) {
+            selectedBox = null;
+        }
+
+        let flavorData = null;
+        try {
+            flavorData = JSON.parse(localStorage.getItem(FLAVOR_SELECTION_KEY) || "null");
+        } catch (err) {
+            flavorData = null;
+        }
+
+        const pageMainHeading = document.getElementById("pageMainHeading");
+        const pageSubHeading = document.getElementById("pageSubHeading");
+        const checkoutFormView = document.getElementById("checkoutFormView");
+        const orderTrackerView = document.getElementById("orderTrackerView");
+        const boxTitleEl = document.getElementById("checkoutBoxTitle");
+        const flavorsEl = document.getElementById("checkoutFlavors");
+        const totalPiecesEl = document.getElementById("checkoutTotal");
+        const distanceLabelEl = document.getElementById("checkoutDistanceLabel");
+        const distanceRateHelperEl = document.getElementById("distanceRateHelper");
+        const subtotalEl = document.getElementById("checkoutSubtotal");
+        const shippingFeeEl = document.getElementById("checkoutShippingFee");
+        const priceTotalEl = document.getElementById("checkoutPriceTotal");
+        const deliveryDetailsBoxEl = document.getElementById("deliveryDetailsBox");
+        const addressInputEl = document.getElementById("deliveryAddressInput");
+        const feedbackEl = document.getElementById("checkoutFeedback");
+
+        if (addressInputEl && !addressInputEl.value.trim()) {
+            try {
+                const currentUser = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || "null");
+                const defaultAddr = currentUser?.defaultAddress || localStorage.getItem(DEFAULT_ADDRESS_KEY) || "";
+                if (String(defaultAddr).trim()) {
+                    addressInputEl.value = String(defaultAddr).trim();
+                }
+            } catch (err) {}
+        }
+
+        let fulfillmentMode = "delivery";
+        let paymentMethod = "Cash";
+        let latestOrder = null;
+        let stepIndex = 0;
+        let customerCoords = null;
+        let distanceKm = 0;
+
+        if (selectedBox && selectedBox.name && boxTitleEl) {
+            boxTitleEl.textContent = selectedBox.name;
+        }
+
+        if (flavorData && Array.isArray(flavorData.items) && flavorData.items.length > 0) {
+            flavorsEl.innerHTML = flavorData.items
+                .map(item => `<div>${item.name}: <strong>${item.qty} pcs</strong></div>`)
+                .join("");
+            const totalQty = flavorData.items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
+            totalPiecesEl.textContent = `${totalQty} / 21`;
+        } else if (selectedBox && selectedBox.name) {
+            const qty = Number(selectedBox.qty || 1);
+            flavorsEl.innerHTML = `<div>${selectedBox.name} &times; ${qty}</div>`;
+            totalPiecesEl.textContent = selectedBox.name.toLowerCase().includes("assorted") ? "Up to 21 pcs" : `${qty} box`;
+        }
+
+        const unitPrice = Number(selectedBox?.price || 0);
+        const boxQty = Number(selectedBox?.qty || 1);
+        const subtotal = unitPrice * boxQty;
+
+        function haversineKm(lat1, lon1, lat2, lon2) {
+            const toRad = deg => (deg * Math.PI) / 180;
+            const R = 6371;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        function calculateShippingFee(km) {
+            if (subtotal <= 0 || fulfillmentMode !== "delivery" || !customerCoords) return 0;
+            if (km <= BASE_KM) return BASE_FEE;
+            const extraKm = Math.ceil(km - BASE_KM);
+            return BASE_FEE + extraKm * PER_EXTRA_KM_FEE;
+        }
+
+        function updateTotals() {
+            const shippingFee = calculateShippingFee(distanceKm);
+            const grandTotal = subtotal + shippingFee;
+
+            if (distanceRateHelperEl) {
+                distanceRateHelperEl.textContent =
+                    `Rate: ₱35.00 up to 3 km + ₱8.00 per additional km from ${storeLocation.name}`;
+            }
+
+            if (distanceLabelEl) {
+                if (fulfillmentMode !== "delivery") {
+                    distanceLabelEl.textContent = "Store Pick Up";
+                } else if (!customerCoords) {
+                    distanceLabelEl.textContent = "Pin map to calculate";
+                } else {
+                    distanceLabelEl.textContent = `${distanceKm.toFixed(1)} km`;
+                }
+            }
+            subtotalEl.textContent = `₱${subtotal.toFixed(2)}`;
+            shippingFeeEl.textContent = `₱${shippingFee.toFixed(2)}`;
+            priceTotalEl.textContent = `₱${grandTotal.toFixed(2)}`;
+
+            if (deliveryDetailsBoxEl) {
+                deliveryDetailsBoxEl.style.display = fulfillmentMode === "delivery" ? "block" : "none";
+            }
+        }
+
+        let map = null;
+        let storeMarker = null;
+        let customerMarker = null;
+        let routeLine = null;
+
+        function refreshStorePinOnMap(recenter = false) {
+            if (!map) return;
+            if (!storeMarker) {
+                storeMarker = L.circleMarker([storeLocation.lat, storeLocation.lng], {
+                    radius: 8,
+                    color: "#fff",
+                    fillColor: "#e03b8b",
+                    fillOpacity: 1
+                }).addTo(map);
+            } else {
+                storeMarker.setLatLng([storeLocation.lat, storeLocation.lng]);
+            }
+            storeMarker.bindPopup(`🍩 ${storeLocation.name}`);
+
+            if (recenter) {
+                map.setView([storeLocation.lat, storeLocation.lng], 13);
+            }
+
+            if (customerCoords) {
+                distanceKm = haversineKm(storeLocation.lat, storeLocation.lng, customerCoords.lat, customerCoords.lng);
+                if (routeLine) {
+                    routeLine.setLatLngs([[storeLocation.lat, storeLocation.lng], [customerCoords.lat, customerCoords.lng]]);
+                }
+            }
+            updateTotals();
+        }
+
+        function setCustomerPin(lat, lng, autoFillAddress = true) {
+            customerCoords = { lat, lng };
+            distanceKm = haversineKm(storeLocation.lat, storeLocation.lng, lat, lng);
+
+            if (map) {
+                if (!customerMarker) {
+                    customerMarker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                    customerMarker.bindPopup("Delivery Spot").openPopup();
+                    customerMarker.on("dragend", e => {
+                        const pos = e.target.getLatLng();
+                        setCustomerPin(pos.lat, pos.lng, true);
+                    });
+                } else {
+                    customerMarker.setLatLng([lat, lng]);
+                }
+
+                const lineCoords = [[storeLocation.lat, storeLocation.lng], [lat, lng]];
+                if (!routeLine) {
+                    routeLine = L.polyline(lineCoords, { color: "#ff8dc4", weight: 3, dashArray: "6, 6" }).addTo(map);
+                } else {
+                    routeLine.setLatLngs(lineCoords);
+                }
+            }
+
+            if (autoFillAddress && addressInputEl && !addressInputEl.value.trim()) {
+                addressInputEl.value = `Pinned Location (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+            }
+
+            if (feedbackEl) feedbackEl.textContent = "";
+            updateTotals();
+        }
+
+        if (typeof L !== "undefined" && document.getElementById("deliveryMap")) {
+            map = L.map("deliveryMap").setView([storeLocation.lat, storeLocation.lng], 13);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                attribution: "&copy; OpenStreetMap contributors"
+            }).addTo(map);
+
+            refreshStorePinOnMap(false);
+
+            map.on("click", e => {
+                setCustomerPin(e.latlng.lat, e.latlng.lng, true);
+            });
+        }
+
+        window.addEventListener("storage", e => {
+            if (e.key === STORE_LOCATION_KEY) {
+                storeLocation = getStoreLocation();
+                refreshStorePinOnMap(!customerCoords);
+            }
+        });
+
+        document.getElementById("useMyLocationBtn")?.addEventListener("click", () => {
+            if (!navigator.geolocation) {
+                if (feedbackEl) feedbackEl.textContent = "Geolocation is not supported by this browser.";
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    const { latitude, longitude } = pos.coords;
+                    if (map) map.setView([latitude, longitude], 14);
+                    setCustomerPin(latitude, longitude, true);
+                },
+                () => {
+                    if (feedbackEl) feedbackEl.textContent = "Unable to read GPS location. Click the map to drop your pin.";
+                }
+            );
+        });
+
+        function getStepsForFulfillment(mode) {
+            if (mode === "Pick Up") {
+                return [
+                    { icon: "✅", label: "Order Placed" },
+                    { icon: "🍩", label: "Glazing Box" },
+                    { icon: "🏪", label: "Ready for Pick Up" },
+                    { icon: "🎉", label: "Picked Up" }
+                ];
+            }
+            return [
+                { icon: "✅", label: "Order Placed" },
+                { icon: "🍩", label: "Glazing Box" },
+                { icon: "🛵", label: "Out for Delivery" },
+                { icon: "🎉", label: "Delivered" }
+            ];
+        }
+
+        function renderTracker() {
+            if (!latestOrder) return;
+            const steps = getStepsForFulfillment(latestOrder.fulfillment);
+            const stepsGrid = document.getElementById("trackerStepsGrid");
+            const badgeEl = document.getElementById("trackerOrderIdBadge");
+            const subtitleEl = document.getElementById("trackerSubtitle");
+            const receiptEl = document.getElementById("orderReceiptDetails");
+            const advanceBtn = document.getElementById("advanceStatusBtn");
+
+            if (badgeEl) badgeEl.textContent = latestOrder.id;
+            if (subtitleEl) {
+                subtitleEl.textContent = `Current status: ${steps[stepIndex]?.label || "Order Placed"} (${latestOrder.fulfillment} • ${latestOrder.paymentMethod})`;
+            }
+
+            if (stepsGrid) {
+                stepsGrid.innerHTML = steps.map((st, idx) => {
+                    const cls = idx < stepIndex ? "done" : (idx === stepIndex ? "current" : "");
+                    return `
+                        <div class="step-box ${cls}">
+                            <span class="step-icon">${st.icon}</span>
+                            <span class="step-label">${st.label}</span>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            if (receiptEl) {
+                const flavorSummary = Array.isArray(latestOrder.flavors) && latestOrder.flavors.length
+                    ? latestOrder.flavors.map(f => `${f.name} (${f.qty})`).join(", ")
+                    : latestOrder.boxName;
+
+                const distanceText = latestOrder.fulfillment === "Delivery"
+                    ? `${Number(latestOrder.distanceKm || 0).toFixed(1)} km`
+                    : "Pick Up";
+
+                receiptEl.innerHTML = `
+                    <div class="receipt-row"><span>Box</span><strong>${latestOrder.boxName} &times; ${latestOrder.qty}</strong></div>
+                    <div class="receipt-row"><span>Selection</span><strong>${flavorSummary}</strong></div>
+                    <div class="receipt-row"><span>Fulfillment</span><strong>${latestOrder.fulfillment} (${distanceText})</strong></div>
+                    <div class="receipt-row"><span>Location</span><strong>${latestOrder.address}</strong></div>
+                    <div class="receipt-row"><span>Payment</span><strong>${latestOrder.paymentMethod}</strong></div>
+                    <div class="receipt-row"><span>Subtotal / Shipping</span><strong>₱${Number(latestOrder.subtotal).toFixed(2)} + ₱${Number(latestOrder.shippingFee).toFixed(2)}</strong></div>
+                    <div class="receipt-row"><span>Total Paid / Due</span><strong style="color:#ff8dc4;">₱${Number(latestOrder.total).toFixed(2)}</strong></div>
+                `;
+            }
+
+            if (advanceBtn) {
+                advanceBtn.disabled = stepIndex >= steps.length - 1;
+                advanceBtn.textContent = stepIndex >= steps.length - 1 ? "Completed" : "Next Status";
+            }
+        }
+
+        document.querySelectorAll("#fulfillmentOptions .choice-card").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll("#fulfillmentOptions .choice-card").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                fulfillmentMode = btn.dataset.fulfillment || "delivery";
+                if (feedbackEl) feedbackEl.textContent = "";
+                updateTotals();
+                if (fulfillmentMode === "delivery" && map) {
+                    setTimeout(() => map.invalidateSize(), 60);
+                }
+            });
+        });
+
+        document.querySelectorAll("#paymentOptions .choice-card").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll("#paymentOptions .choice-card").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                paymentMethod = btn.dataset.payment || "Cash";
+                if (feedbackEl) feedbackEl.textContent = "";
+            });
+        });
+
+        document.getElementById("placeOrderBtn").addEventListener("click", () => {
+            if (!selectedBox || !selectedBox.name || subtotal <= 0) {
+                if (feedbackEl) feedbackEl.textContent = "Please select a box from the Menu first.";
+                return;
+            }
+
+            const address = (addressInputEl?.value || "").trim();
+
+            if (fulfillmentMode === "delivery") {
+                if (!customerCoords) {
+                    if (feedbackEl) feedbackEl.textContent = "Please click the map to pin your delivery location.";
+                    return;
+                }
+                if (!address) {
+                    if (feedbackEl) feedbackEl.textContent = "Please enter your delivery address.";
+                    addressInputEl?.focus();
+                    return;
+                }
+            }
+
+            const shippingFee = calculateShippingFee(distanceKm);
+            const grandTotal = subtotal + shippingFee;
+            const steps = getStepsForFulfillment(fulfillmentMode === "delivery" ? "Delivery" : "Pick Up");
+
+            latestOrder = {
+                id: "ORD-" + Date.now(),
+                boxName: selectedBox.name,
+                qty: boxQty,
+                flavors: Array.isArray(flavorData?.items) ? flavorData.items : [],
+                fulfillment: fulfillmentMode === "delivery" ? "Delivery" : "Pick Up",
+                distanceKm: fulfillmentMode === "delivery" ? Number(distanceKm.toFixed(2)) : 0,
+                coords: fulfillmentMode === "delivery" ? customerCoords : null,
+                address: fulfillmentMode === "delivery" ? address : "Store Pick Up",
+                paymentMethod,
+                subtotal,
+                shippingFee,
+                total: grandTotal,
+                status: steps[0].label,
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                const existingOrders = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || "[]");
+                existingOrders.unshift(latestOrder);
+                localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(existingOrders));
+                localStorage.removeItem(SELECTED_BOX_KEY);
+                localStorage.removeItem(FLAVOR_SELECTION_KEY);
+            } catch (err) {}
+
+            stepIndex = 0;
+            if (pageMainHeading) pageMainHeading.textContent = "Order Confirmed";
+            if (pageSubHeading) pageSubHeading.textContent = "Track your Doughnut Drop order progress below.";
+            if (checkoutFormView) checkoutFormView.style.display = "none";
+            if (orderTrackerView) orderTrackerView.classList.add("active");
+            renderTracker();
+        });
+
+        document.getElementById("advanceStatusBtn").addEventListener("click", () => {
+            if (!latestOrder) return;
+            const steps = getStepsForFulfillment(latestOrder.fulfillment);
+            if (stepIndex < steps.length - 1) {
+                stepIndex += 1;
+                latestOrder.status = steps[stepIndex].label;
+                try {
+                    const existingOrders = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || "[]");
+                    const idx = existingOrders.findIndex(o => o.id === latestOrder.id);
+                    if (idx >= 0) {
+                        existingOrders[idx].status = latestOrder.status;
+                        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(existingOrders));
+                    }
+                } catch (err) {}
+                renderTracker();
+            }
+        });
+
+        updateTotals();
+    })();
+</script>
 
 </body>
 </html>

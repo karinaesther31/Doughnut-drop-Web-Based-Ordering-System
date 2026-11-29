@@ -1,6 +1,10 @@
 document.addEventListener("DOMContentLoaded", function () {
     console.log("Doughnut Drop Admin Dashboard loaded!");
 
+    const PRODUCTS_STORAGE_KEY = "dd_products_v1";
+    const FLAVORS_STORAGE_KEY = "dd_flavors_v1";
+    const API_BASE = "/api/doughnuts";
+
     const navLinks = document.querySelectorAll(".sidebar a");
     navLinks.forEach(link => {
         link.addEventListener("click", () => {
@@ -25,14 +29,85 @@ document.addEventListener("DOMContentLoaded", function () {
     const addFlavorBtn = document.getElementById("addFlavorBtn");
     const flavorTable = document.getElementById("adminFlavorTable");
 
-    let editingRow = null;
-    let flavors = [
-        "Chocolate",
-        "White Chocolate",
-        "Ube",
-        "Strawberry",
-        "Matcha"
-    ];
+    let editingProductId = null;
+    let products = loadProducts();
+    let flavors = loadFlavors();
+
+    function getDefaultProducts() {
+        return [
+            {
+                id: "P1",
+                name: "Classic Assorted Box",
+                category: "Classic Boxes",
+                price: 125.00,
+                stock: 20,
+                status: "In Stock",
+                image: ""
+            }
+        ];
+    }
+
+    function loadProducts() {
+        try {
+            const raw = localStorage.getItem(PRODUCTS_STORAGE_KEY);
+            if (raw === null) {
+                const defaults = getDefaultProducts();
+                localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(defaults));
+                return defaults;
+            }
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+            return getDefaultProducts();
+        }
+    }
+
+    function saveProducts() {
+        localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
+    }
+
+    function loadFlavors() {
+        try {
+            const raw = localStorage.getItem(FLAVORS_STORAGE_KEY);
+            if (raw === null) {
+                const defaults = ["Chocolate", "White Chocolate", "Ube", "Strawberry", "Matcha"];
+                localStorage.setItem(FLAVORS_STORAGE_KEY, JSON.stringify(defaults));
+                return defaults;
+            }
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+            return ["Chocolate", "White Chocolate", "Ube", "Strawberry", "Matcha"];
+        }
+    }
+
+    function saveFlavors() {
+        localStorage.setItem(FLAVORS_STORAGE_KEY, JSON.stringify(flavors));
+    }
+
+    async function syncBackendCreate(item) {
+        try {
+            await fetch(API_BASE, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    flavorName: item.name,
+                    price: item.price,
+                    stockQuantity: item.stock
+                })
+            });
+        } catch (err) {
+            // Local storage sync still works if offline or DTO differs
+        }
+    }
+
+    async function syncBackendDelete(id) {
+        const numericId = Number(id);
+        if (!Number.isInteger(numericId) || numericId <= 0) return;
+        try {
+            await fetch(`${API_BASE}/${numericId}`, { method: "DELETE" });
+        } catch (err) {}
+    }
 
     function resetImagePreview() {
         if (!imagePreview) return;
@@ -40,14 +115,48 @@ document.addEventListener("DOMContentLoaded", function () {
         imagePreview.style.display = "none";
     }
 
-    function showEmptyMessage() {
-        if (productTable && productTable.querySelectorAll("tr").length === 0) {
+    function renderProductsTable() {
+        if (!productTable) return;
+
+        if (!products.length) {
             productTable.innerHTML = `
                 <tr>
                     <td colspan="8">No products available.</td>
                 </tr>
             `;
+            return;
         }
+
+        productTable.innerHTML = "";
+        products.forEach((item, idx) => {
+            const stockNum = Number(item.stock || 0);
+            const statusText = stockNum > 0 ? "In Stock" : "Sold Out Today";
+            const imgHtml = item.image
+                ? `<img src="${item.image}" alt="Product Image" style="width:50px; height:50px; object-fit:cover; border-radius:8px;">`
+                : "No image";
+
+            const tr = document.createElement("tr");
+            tr.dataset.index = String(idx);
+            tr.innerHTML = `
+                <td></td>
+                <td>${imgHtml}</td>
+                <td></td>
+                <td></td>
+                <td>&#8369;${Number(item.price || 0).toFixed(2)}</td>
+                <td>${stockNum}</td>
+                <td>${statusText}</td>
+                <td>
+                    <button type="button" class="edit-product">Edit</button>
+                    <button type="button" class="delete-product">Delete</button>
+                </td>
+            `;
+            tr.cells[0].textContent = item.id || `P${idx + 1}`;
+            tr.cells[2].textContent = item.name || "";
+            tr.cells[3].textContent = item.category || "Classic Boxes";
+            productTable.appendChild(tr);
+        });
+
+        filterProducts();
     }
 
     function filterProducts() {
@@ -69,7 +178,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (addProductBtn && productModal) {
         addProductBtn.addEventListener("click", () => {
-            editingRow = null;
+            editingProductId = null;
             productForm?.reset();
             resetImagePreview();
             if (modalTitle) modalTitle.textContent = "Add Product";
@@ -81,7 +190,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (cancelBtn && productModal) {
         cancelBtn.addEventListener("click", () => {
-            editingRow = null;
+            editingProductId = null;
             productForm?.reset();
             resetImagePreview();
             productModal.style.display = "none";
@@ -91,92 +200,101 @@ document.addEventListener("DOMContentLoaded", function () {
     if (productImage && imagePreview) {
         productImage.addEventListener("change", function () {
             const file = productImage.files?.[0];
-            if (file) {
-                imagePreview.src = URL.createObjectURL(file);
-                imagePreview.style.display = "block";
-            } else {
+            if (!file) {
                 resetImagePreview();
+                return;
             }
+            const reader = new FileReader();
+            reader.onload = () => {
+                imagePreview.src = String(reader.result || "");
+                imagePreview.style.display = "block";
+            };
+            reader.readAsDataURL(file);
         });
     }
 
     if (productForm && productTable) {
-        productForm.addEventListener("submit", function (event) {
+        productForm.addEventListener("submit", async function (event) {
             event.preventDefault();
 
-            const name = document.getElementById("productName")?.value || "";
-            const category = document.getElementById("productCategory")?.value || "";
+            const name = (document.getElementById("productName")?.value || "").trim();
+            const category = (document.getElementById("productCategory")?.value || "Classic Boxes").trim();
             const price = Number(document.getElementById("productPrice")?.value || 0);
-            const stock = Number(productStock?.value || 0);
-            const status = stock > 0 ? "In Stock" : "Out of Stock";
-            const imgSrc = imagePreview?.src || "";
-            const imgHtml = imgSrc
-                ? `<img src="${imgSrc}" alt="Product Image" style="width:50px; height:50px; object-fit:cover; border-radius:8px;">`
-                : "No image";
+            const stock = Math.max(0, Number(productStock?.value || 0));
+            const status = stock > 0 ? "In Stock" : "Sold Out Today";
+            const imgSrc = (imagePreview && imagePreview.style.display !== "none" && imagePreview.src)
+                ? imagePreview.src
+                : "";
 
-            if (productTable.rows.length === 1 && productTable.rows[0].cells.length === 1) {
-                productTable.innerHTML = "";
+            if (!name) return;
+
+            if (editingProductId !== null) {
+                const idx = products.findIndex(p => String(p.id) === String(editingProductId));
+                if (idx >= 0) {
+                    products[idx] = {
+                        ...products[idx],
+                        name,
+                        category,
+                        price,
+                        stock,
+                        status,
+                        image: imgSrc || products[idx].image || ""
+                    };
+                }
+            } else {
+                const nextNum = products.length + 1;
+                let id = "P" + nextNum;
+                while (products.some(p => p.id === id)) {
+                    id = "P" + (Math.floor(Math.random() * 900) + 100);
+                }
+
+                const newItem = {
+                    id,
+                    name,
+                    category,
+                    price,
+                    stock,
+                    status,
+                    image: imgSrc
+                };
+                products.push(newItem);
+                await syncBackendCreate(newItem);
             }
 
-            const productId = editingRow
-                ? editingRow.cells[0].textContent
-                : "P" + (productTable.rows.length + 1);
-
-            const rowHtml = `
-                <td>${productId}</td>
-                <td>${imgHtml}</td>
-                <td></td>
-                <td></td>
-                <td>&#8369;${price.toFixed(2)}</td>
-                <td>${stock}</td>
-                <td>${status}</td>
-                <td>
-                    <button type="button" class="edit-product">Edit</button>
-                    <button type="button" class="delete-product">Delete</button>
-                </td>
-            `;
-
-            const targetRow = editingRow || document.createElement("tr");
-            targetRow.innerHTML = rowHtml;
-            targetRow.cells[2].textContent = name;
-            targetRow.cells[3].textContent = category;
-
-            if (!editingRow) {
-                productTable.appendChild(targetRow);
-            }
+            saveProducts();
+            renderProductsTable();
 
             productModal.style.display = "none";
             productForm.reset();
-            editingRow = null;
+            editingProductId = null;
             resetImagePreview();
-            filterProducts();
         });
     }
 
     if (productTable) {
-        productTable.addEventListener("click", function (event) {
+        productTable.addEventListener("click", async function (event) {
+            const row = event.target.closest("tr");
+            if (!row) return;
+            const idx = Number(row.dataset.index);
+            const item = products[idx];
+            if (!item) return;
+
             if (event.target.classList.contains("edit-product")) {
-                editingRow = event.target.closest("tr");
-                if (!editingRow) return;
+                editingProductId = item.id;
 
                 const productIdEl = document.getElementById("productId");
                 const productNameEl = document.getElementById("productName");
                 const productCategoryEl = document.getElementById("productCategory");
                 const productPriceEl = document.getElementById("productPrice");
 
-                if (productIdEl) productIdEl.value = editingRow.cells[0].textContent;
-                if (productNameEl) productNameEl.value = editingRow.cells[2].textContent;
-                if (productCategoryEl) productCategoryEl.value = editingRow.cells[3].textContent;
-                if (productPriceEl) {
-                    productPriceEl.value = parseFloat(
-                        (editingRow.cells[4].textContent || "0").replace(/[^\d.]/g, "")
-                    ) || 0;
-                }
-                if (productStock) productStock.value = editingRow.cells[5].textContent;
+                if (productIdEl) productIdEl.value = item.id;
+                if (productNameEl) productNameEl.value = item.name;
+                if (productCategoryEl) productCategoryEl.value = item.category;
+                if (productPriceEl) productPriceEl.value = Number(item.price || 0);
+                if (productStock) productStock.value = Number(item.stock || 0);
 
-                const existingImage = editingRow.cells[1]?.querySelector("img");
-                if (existingImage && imagePreview) {
-                    imagePreview.src = existingImage.src;
+                if (item.image && imagePreview) {
+                    imagePreview.src = item.image;
                     imagePreview.style.display = "block";
                 } else {
                     resetImagePreview();
@@ -187,10 +305,12 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             if (event.target.classList.contains("delete-product")) {
-                const row = event.target.closest("tr");
-                if (row && confirm("Are you sure you want to delete this product?")) {
-                    row.remove();
-                    showEmptyMessage();
+                if (confirm("Are you sure you want to delete this product?")) {
+                    const removedId = item.id;
+                    products.splice(idx, 1);
+                    saveProducts();
+                    await syncBackendDelete(removedId);
+                    renderProductsTable();
                 }
             }
         });
@@ -207,6 +327,11 @@ document.addEventListener("DOMContentLoaded", function () {
     function displayFlavors() {
         if (!flavorTable) return;
         flavorTable.innerHTML = "";
+
+        if (!flavors.length) {
+            flavorTable.innerHTML = `<tr><td colspan="3">No flavors available.</td></tr>`;
+            return;
+        }
 
         flavors.forEach((flavor, index) => {
             const row = document.createElement("tr");
@@ -230,6 +355,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
             flavors.push(name);
+            saveFlavors();
             flavorName.value = "";
             displayFlavors();
         });
@@ -240,15 +366,15 @@ document.addEventListener("DOMContentLoaded", function () {
             const deleteBtn = event.target.closest(".delete-flavor, .btn-delete");
             if (!deleteBtn) return;
 
-            const row = deleteBtn.closest("tr");
-            const index = row ? Array.from(flavorTable.rows).indexOf(row) : Number(deleteBtn.dataset.index);
-
+            const index = Number(deleteBtn.dataset.index);
             if (index >= 0 && confirm("Are you sure you want to remove this flavor?")) {
                 flavors.splice(index, 1);
+                saveFlavors();
                 displayFlavors();
             }
         });
-
-        displayFlavors();
     }
+
+    renderProductsTable();
+    displayFlavors();
 });

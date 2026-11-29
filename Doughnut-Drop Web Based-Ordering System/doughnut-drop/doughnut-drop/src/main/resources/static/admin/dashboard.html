@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Doughnut Drop | Admin Dashboard</title>
     <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         .dash-shell {
             display: flex;
@@ -174,6 +175,87 @@
             color: var(--muted);
         }
 
+        /* Store Location Panel */
+        .store-location-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 6px 20px rgba(42, 24, 16, 0.04);
+        }
+        .store-location-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .store-location-header h2 {
+            margin: 0 0 2px;
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+        .store-location-header p {
+            margin: 0;
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+        .store-form-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 1.4fr 0.9fr 0.9fr auto;
+            gap: 12px;
+            align-items: end;
+            margin-bottom: 14px;
+        }
+        .store-field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 5px;
+        }
+        .store-field input {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--cream);
+            color: var(--ink);
+            font-size: 13px;
+        }
+        .save-store-btn {
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(135deg, var(--accent, #e03b8b) 0%, var(--accent-dark, #b8236b) 100%);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .save-store-btn:hover {
+            filter: brightness(1.06);
+        }
+        #adminStoreMap {
+            width: 100%;
+            height: 230px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            z-index: 1;
+        }
+        .store-status-note {
+            margin-top: 10px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--accent-dark);
+            min-height: 18px;
+        }
+
         /* Recent Orders Panel */
         .recent-orders {
             background: var(--surface);
@@ -213,6 +295,11 @@
             color: var(--ok);
         }
 
+        @media (max-width: 1180px) {
+            .store-form-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
         @media (max-width: 1050px) {
             .dashboard-cards {
                 grid-template-columns: repeat(2, minmax(180px, 1fr));
@@ -235,6 +322,9 @@
             .top-header {
                 flex-direction: column;
                 align-items: flex-start;
+            }
+            .store-form-grid {
+                grid-template-columns: 1fr;
             }
         }
         @media (max-width: 480px) {
@@ -306,6 +396,43 @@
             </div>
         </section>
 
+        <!-- STORE LOCATION CONFIGURATION -->
+        <section class="store-location-card" aria-label="Store Location Settings">
+            <div class="store-location-header">
+                <div>
+                    <h2>Store Location (Delivery Origin)</h2>
+                    <p>Type your store location/address, edit latitude/longitude, or click/drag the map pin.</p>
+                </div>
+            </div>
+
+            <form id="storeLocationForm" class="store-form-grid">
+                <div class="store-field">
+                    <label for="storeNameInput">Store / Branch Name</label>
+                    <input type="text" id="storeNameInput" placeholder="Doughnut Drop Main Branch" required />
+                </div>
+
+                <div class="store-field">
+                    <label for="storeAddressInput">Store Location / Address</label>
+                    <input type="text" id="storeAddressInput" placeholder="Type street, barangay, or city..." />
+                </div>
+
+                <div class="store-field">
+                    <label for="storeLatInput">Latitude</label>
+                    <input type="text" id="storeLatInput" inputmode="decimal" placeholder="13.1391" required />
+                </div>
+
+                <div class="store-field">
+                    <label for="storeLngInput">Longitude</label>
+                    <input type="text" id="storeLngInput" inputmode="decimal" placeholder="123.7436" required />
+                </div>
+
+                <button type="submit" class="save-store-btn">Save Store Pin</button>
+            </form>
+
+            <div id="adminStoreMap"></div>
+            <div id="storeLocationStatus" class="store-status-note"></div>
+        </section>
+
         <!-- RECENT ORDERS -->
         <section class="recent-orders" aria-label="Recent Orders">
             <div class="recent-orders-header">
@@ -335,5 +462,118 @@
 </div>
 
 <script src="/js/admin.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    (function () {
+        const STORE_LOCATION_KEY = "dd_store_location_v1";
+        const DEFAULT_STORE = {
+            name: "Doughnut Drop Store",
+            location: "",
+            lat: 13.1391,
+            lng: 123.7436
+        };
+
+        const nameInput = document.getElementById("storeNameInput");
+        const addressInput = document.getElementById("storeAddressInput");
+        const latInput = document.getElementById("storeLatInput");
+        const lngInput = document.getElementById("storeLngInput");
+        const form = document.getElementById("storeLocationForm");
+        const statusEl = document.getElementById("storeLocationStatus");
+
+        function loadSavedStore() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(STORE_LOCATION_KEY) || "null");
+                const lat = Number(raw?.lat);
+                const lng = Number(raw?.lng);
+                if (Number.isFinite(lat) && Number.isFinite(lng)) {
+                    return {
+                        name: (raw?.name || DEFAULT_STORE.name).trim() || DEFAULT_STORE.name,
+                        location: String(raw?.location || raw?.address || "").trim(),
+                        lat,
+                        lng
+                    };
+                }
+            } catch (err) {}
+            return { ...DEFAULT_STORE };
+        }
+
+        let currentStore = loadSavedStore();
+        if (nameInput) nameInput.value = currentStore.name;
+        if (addressInput) addressInput.value = currentStore.location;
+        if (latInput) latInput.value = String(currentStore.lat);
+        if (lngInput) lngInput.value = String(currentStore.lng);
+
+        let adminMap = null;
+        let storeMarker = null;
+
+        function placeStoreMarker(lat, lng, recenter = false) {
+            if (!adminMap) return;
+            if (!storeMarker) {
+                storeMarker = L.marker([lat, lng], { draggable: true }).addTo(adminMap);
+                storeMarker.bindPopup("🍩 Store Origin").openPopup();
+                storeMarker.on("dragend", e => {
+                    const pos = e.target.getLatLng();
+                    if (latInput) latInput.value = pos.lat.toFixed(6);
+                    if (lngInput) lngInput.value = pos.lng.toFixed(6);
+                    if (statusEl) statusEl.textContent = "Pin moved — click Save Store Pin to apply to checkout.";
+                });
+            } else {
+                storeMarker.setLatLng([lat, lng]);
+            }
+            if (recenter) {
+                adminMap.setView([lat, lng], 14);
+            }
+        }
+
+        if (typeof L !== "undefined" && document.getElementById("adminStoreMap")) {
+            adminMap = L.map("adminStoreMap").setView([currentStore.lat, currentStore.lng], 14);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                attribution: "&copy; OpenStreetMap contributors"
+            }).addTo(adminMap);
+
+            placeStoreMarker(currentStore.lat, currentStore.lng, false);
+
+            adminMap.on("click", e => {
+                if (latInput) latInput.value = e.latlng.lat.toFixed(6);
+                if (lngInput) lngInput.value = e.latlng.lng.toFixed(6);
+                placeStoreMarker(e.latlng.lat, e.latlng.lng, false);
+                if (statusEl) statusEl.textContent = "Map pin updated — click Save Store Pin to apply to checkout.";
+            });
+        }
+
+        function syncInputsToMap() {
+            const lat = Number((latInput?.value || "").trim());
+            const lng = Number((lngInput?.value || "").trim());
+            if (latInput?.value.trim() && lngInput?.value.trim() && Number.isFinite(lat) && Number.isFinite(lng)) {
+                placeStoreMarker(lat, lng, true);
+            }
+        }
+
+        latInput?.addEventListener("change", syncInputsToMap);
+        lngInput?.addEventListener("change", syncInputsToMap);
+
+        form?.addEventListener("submit", e => {
+            e.preventDefault();
+            const name = (nameInput?.value || DEFAULT_STORE.name).trim() || DEFAULT_STORE.name;
+            const location = (addressInput?.value || "").trim();
+            const lat = Number((latInput?.value || "").trim());
+            const lng = Number((lngInput?.value || "").trim());
+
+            if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+                if (statusEl) statusEl.textContent = "Please enter valid Latitude (-90 to 90) and Longitude (-180 to 180).";
+                return;
+            }
+
+            currentStore = { name, location, lat, lng };
+            localStorage.setItem(STORE_LOCATION_KEY, JSON.stringify(currentStore));
+            placeStoreMarker(lat, lng, true);
+
+            const locText = location ? ` • ${location}` : "";
+            if (statusEl) {
+                statusEl.textContent = `Saved "${name}"${locText} (${lat.toFixed(5)}, ${lng.toFixed(5)}) for checkout delivery distance.`;
+            }
+        });
+    })();
+</script>
 </body>
 </html>
