@@ -5,163 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Doughnut Drop — Login &amp; Create Account</title>
     <link rel="stylesheet" href="/css/style.css" />
-    <style>
-        .auth-wrapper {
-            max-width: 440px;
-            width: 100%;
-            margin: 0 auto;
-            padding: 0 16px;
-        }
-        .auth-card {
-            background: rgba(42, 24, 16, 0.44);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border: 1px solid rgba(255, 250, 245, 0.38);
-            border-radius: 24px;
-            padding: 36px 30px 30px;
-            box-shadow: 0 20px 45px rgba(24, 12, 8, 0.35);
-            color: #fff;
-        }
-        .auth-title {
-            margin: 0 0 8px;
-            text-align: center;
-            font-size: 32px;
-            font-weight: 800;
-            letter-spacing: 0.01em;
-            color: #fff;
-        }
-        .auth-subtitle {
-            margin: 0 0 24px;
-            text-align: center;
-            font-size: 13px;
-            line-height: 1.45;
-            color: rgba(255, 250, 245, 0.88);
-        }
-        .auth-field {
-            margin-bottom: 14px;
-        }
-        .auth-field label.sr-label {
-            display: block;
-            font-size: 12px;
-            font-weight: 600;
-            margin-bottom: 5px;
-            color: rgba(255, 250, 245, 0.92);
-        }
-        .input-glass {
-            position: relative;
-            display: flex;
-            align-items: center;
-            border: 1px solid rgba(255, 250, 245, 0.55);
-            border-radius: 12px;
-            background: rgba(255, 250, 245, 0.12);
-            transition: border-color 0.2s, background 0.2s;
-        }
-        .input-glass:focus-within {
-            border-color: var(--accent);
-            background: rgba(255, 250, 245, 0.18);
-        }
-        .input-icon {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding-left: 14px;
-            color: rgba(255, 250, 245, 0.9);
-            flex-shrink: 0;
-        }
-        .input-glass input,
-        .input-glass select {
-            width: 100%;
-            padding: 12px 14px;
-            border: none;
-            outline: none;
-            background: transparent;
-            color: #fff;
-            font-size: 14px;
-        }
-        .input-glass input::placeholder {
-            color: rgba(255, 250, 245, 0.78);
-        }
-        .input-glass select option {
-            background: var(--ink);
-            color: #fff;
-        }
-        .toggle-pass-btn {
-            background: transparent;
-            border: none;
-            color: rgba(255, 250, 245, 0.85);
-            padding: 0 14px;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-        }
-        .toggle-pass-btn:hover {
-            color: #fff;
-        }
-        .remember-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin: 6px 0 20px;
-            font-size: 13px;
-            color: rgba(255, 250, 245, 0.92);
-        }
-        .remember-label {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-            user-select: none;
-        }
-        .remember-label input[type="checkbox"] {
-            width: 16px;
-            height: 16px;
-            accent-color: var(--accent);
-            cursor: pointer;
-        }
-        .btn-glass-submit {
-            width: 100%;
-            justify-content: center;
-            padding: 12px 18px;
-            border-radius: 12px;
-            font-size: 15px;
-            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
-            box-shadow: 0 8px 20px rgba(224, 59, 139, 0.35);
-        }
-        .btn-glass-submit:hover {
-            filter: brightness(1.06);
-        }
-        .auth-switch {
-            text-align: center;
-            font-size: 13px;
-            margin: 18px 0 0;
-            color: rgba(255, 250, 245, 0.9);
-        }
-        .auth-switch a {
-            color: #ff8dc4;
-            font-weight: 700;
-            text-decoration: none;
-        }
-        .auth-switch a:hover {
-            text-decoration: underline;
-        }
-        .auth-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-        @media (max-width: 520px) {
-            .auth-row {
-                grid-template-columns: 1fr;
-            }
-        }
-        .auth-status {
-            margin-top: 12px;
-            font-size: 13px;
-            text-align: center;
-            min-height: 18px;
-            font-weight: 600;
-        }
-    </style>
 </head>
 <body>
 <header class="topbar">
@@ -263,29 +106,7 @@
                     </div>
                 </div>
 
-                <div class="auth-row">
-                    <div class="auth-field">
-                        <label class="sr-label" for="regFulfillment">Fulfillment</label>
-                        <div class="input-glass">
-                            <select id="regFulfillment" required>
-                                <option value="DELIVERY">DELIVERY</option>
-                                <option value="PICK_UP">PICK_UP</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="auth-field">
-                        <label class="sr-label" for="regPayment">Payment</label>
-                        <div class="input-glass">
-                            <select id="regPayment" required>
-                                <option value="CASH">CASH</option>
-                                <option value="ONLINE_PAYMENT">ONLINE_PAYMENT</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="auth-row">
+                <div id="regRolePassRow" class="auth-row single-col">
                     <div class="auth-field">
                         <label class="sr-label" for="regRole">Role</label>
                         <div class="input-glass">
@@ -296,7 +117,7 @@
                         </div>
                     </div>
 
-                    <div class="auth-field">
+                    <div id="regPasswordField" class="auth-field" style="display:none;">
                         <label class="sr-label" for="regPassword">Password</label>
                         <div class="input-glass">
                             <input id="regPassword" type="password" placeholder="Required for Admin" />
@@ -325,11 +146,16 @@
         const USERS_STORAGE_KEY = "dd_local_users_v1";
         const CURRENT_USER_KEY = "dd_current_user_v1";
         const REMEMBER_USER_KEY = "dd_remember_identifier_v1";
+        const SELECTED_BOX_KEY = "dd_selected_box_v1";
+        const FLAVOR_SELECTION_KEY = "dd_flavor_selection_v1";
+        const DRAFT_CART_BASE_KEY = "dd_draft_cart_v1";
 
         const loginForm = document.getElementById("login");
         const registerForm = document.getElementById("register");
         const authStatus = document.getElementById("authStatus");
         const regRoleSelect = document.getElementById("regRole");
+        const regRolePassRow = document.getElementById("regRolePassRow");
+        const regPasswordField = document.getElementById("regPasswordField");
         const regPasswordInput = document.getElementById("regPassword");
         const loginIdentifierInput = document.getElementById("loginIdentifier");
         const loginPasswordInput = document.getElementById("loginPassword");
@@ -343,8 +169,12 @@
 
         function syncPasswordRequirement() {
             const isAdmin = regRoleSelect.value === "ROLE_ADMIN";
+            regPasswordField.style.display = isAdmin ? "block" : "none";
+            regRolePassRow.classList.toggle("single-col", !isAdmin);
             regPasswordInput.required = isAdmin;
-            regPasswordInput.placeholder = isAdmin ? "Required for Admin" : "Optional for Customer";
+            if (!isAdmin) {
+                regPasswordInput.value = "";
+            }
         }
 
         function showMode(mode) {
@@ -382,6 +212,19 @@
                 : "/customer/menu.html";
         }
 
+        function clearUncheckedCartOnLogin(userRecord) {
+            localStorage.removeItem(SELECTED_BOX_KEY);
+            localStorage.removeItem(FLAVOR_SELECTION_KEY);
+            localStorage.removeItem(`${DRAFT_CART_BASE_KEY}_guest`);
+
+            const token = String(userRecord?.id || userRecord?.username || userRecord?.email || "")
+                .trim()
+                .toLowerCase();
+            if (token) {
+                localStorage.removeItem(`${DRAFT_CART_BASE_KEY}_${encodeURIComponent(token)}`);
+            }
+        }
+
         function completeLoginSession(data) {
             const userRecord = data && data.user ? data.user : data;
             const resolvedRole = normalizeRole(userRecord?.role || data?.role);
@@ -389,6 +232,7 @@
                 ...userRecord,
                 role: resolvedRole
             };
+            clearUncheckedCartOnLogin(sessionData);
             localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(sessionData));
             setStatus("Signed in successfully! Redirecting...", false);
             setTimeout(() => redirectByRole(resolvedRole), 600);
@@ -505,10 +349,8 @@
             const mobileNumber = document.getElementById("regMobile").value.trim();
             const email = document.getElementById("regEmail").value.trim();
             const defaultDeliveryAddress = document.getElementById("regAddress").value.trim();
-            const defaultFulfillmentType = document.getElementById("regFulfillment").value;
-            const defaultPaymentMethod = document.getElementById("regPayment").value;
             const role = normalizeRole(document.getElementById("regRole").value);
-            const rawPassword = document.getElementById("regPassword").value;
+            const rawPassword = role === "ROLE_ADMIN" ? document.getElementById("regPassword").value : "";
 
             if (role === "ROLE_ADMIN" && !rawPassword) {
                 setStatus("A password is required for Admin accounts.", true);
@@ -521,8 +363,6 @@
                 email: email,
                 mobileNumber: mobileNumber,
                 defaultDeliveryAddress: defaultDeliveryAddress,
-                defaultFulfillmentType: defaultFulfillmentType,
-                defaultPaymentMethod: defaultPaymentMethod,
                 password: rawPassword ? rawPassword : null,
                 role: role
             };
@@ -536,6 +376,7 @@
                 if (res.ok) {
                     setStatus("Account created! You can now sign in.", false);
                     registerForm.reset();
+                    syncPasswordRequirement();
                     setTimeout(() => {
                         showMode("login");
                         loginIdentifierInput.value = username;
@@ -565,6 +406,7 @@
             saveLocalUsers(users);
             setStatus("Account created! Switching to Login...", false);
             registerForm.reset();
+            syncPasswordRequirement();
             setTimeout(() => {
                 showMode("login");
                 loginIdentifierInput.value = username;
