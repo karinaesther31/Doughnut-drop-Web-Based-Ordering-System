@@ -73,7 +73,7 @@
             <form id="register" data-form="register" class="auth-form-switch" style="display:none;">
                 <h2 class="auth-title">Create Account</h2>
                 <p class="auth-subtitle">
-                    Register a new account for Doughnut Drop.
+                    Register a new customer account for Doughnut Drop.
                 </p>
 
                 <div class="auth-field">
@@ -108,25 +108,6 @@
                     </div>
                 </div>
 
-                <div id="regRolePassRow" class="auth-row single-col">
-                    <div class="auth-field">
-                        <label class="sr-label" for="regRole">Role</label>
-                        <div class="input-glass">
-                            <select id="regRole" required>
-                                <option value="ROLE_USER">Customer (ROLE_USER)</option>
-                                <option value="ROLE_ADMIN">Staff / Admin (ROLE_ADMIN)</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div id="regPasswordField" class="auth-field" style="display:none;">
-                        <label class="sr-label" for="regPassword">Password</label>
-                        <div class="input-glass">
-                            <input id="regPassword" type="password" placeholder="Required for Admin" />
-                        </div>
-                    </div>
-                </div>
-
                 <button class="btn-primary btn-glass-submit" type="submit">
                     Create Account
                 </button>
@@ -155,10 +136,6 @@
         const loginForm = document.getElementById("login");
         const registerForm = document.getElementById("register");
         const authStatus = document.getElementById("authStatus");
-        const regRoleSelect = document.getElementById("regRole");
-        const regRolePassRow = document.getElementById("regRolePassRow");
-        const regPasswordField = document.getElementById("regPasswordField");
-        const regPasswordInput = document.getElementById("regPassword");
         const loginIdentifierInput = document.getElementById("loginIdentifier");
         const loginPasswordInput = document.getElementById("loginPassword");
         const rememberMeCheckbox = document.getElementById("rememberMe");
@@ -176,25 +153,11 @@
             formEl.classList.add("is-switching");
         }
 
-        function syncPasswordRequirement() {
-            const isAdmin = regRoleSelect.value === "ROLE_ADMIN";
-            regPasswordField.style.display = isAdmin ? "block" : "none";
-            regRolePassRow.classList.toggle("single-col", !isAdmin);
-            regPasswordInput.required = isAdmin;
-            if (!isAdmin) {
-                regPasswordInput.value = "";
-            }
-            if (isAdmin && registerForm.style.display !== "none") {
-                replayFormTransition(regPasswordField);
-            }
-        }
-
         function showMode(mode) {
             const isRegister = mode === "register";
             loginForm.style.display = isRegister ? "none" : "block";
             registerForm.style.display = isRegister ? "block" : "none";
             authStatus.textContent = "";
-            syncPasswordRequirement();
             replayFormTransition(isRegister ? registerForm : loginForm);
         }
 
@@ -251,6 +214,21 @@
             setTimeout(() => redirectByRole(resolvedRole), 600);
         }
 
+        function extractBackendError(errData, fallbackMessage) {
+            if (!errData) return fallbackMessage;
+            if (Array.isArray(errData.errors) && errData.errors.length > 0) {
+                return errData.errors
+                    .map(e => e.defaultMessage || e.message || e.field)
+                    .filter(Boolean)
+                    .join(" • ");
+            }
+            if (errData.fieldErrors && typeof errData.fieldErrors === "object") {
+                const msgs = Object.values(errData.fieldErrors).filter(Boolean);
+                if (msgs.length > 0) return msgs.join(" • ");
+            }
+            return errData.message || errData.error || fallbackMessage;
+        }
+
         const savedIdentifier = localStorage.getItem(REMEMBER_USER_KEY);
         if (savedIdentifier) {
             loginIdentifierInput.value = savedIdentifier;
@@ -260,8 +238,6 @@
             const isHidden = loginPasswordInput.type === "password";
             loginPasswordInput.type = isHidden ? "text" : "password";
         });
-
-        regRoleSelect.addEventListener("change", syncPasswordRequirement);
 
         document.getElementById("switchToRegisterLink").addEventListener("click", e => {
             e.preventDefault();
@@ -276,7 +252,6 @@
         if (window.location.hash === "#register") {
             showMode("register");
         } else {
-            syncPasswordRequirement();
             replayFormTransition(loginForm);
         }
 
@@ -310,7 +285,7 @@
 
                     if (staffRes.status === 400 || staffRes.status === 401) {
                         const errData = await staffRes.json().catch(() => ({}));
-                        setStatus(errData.message || errData.error || "Invalid staff/admin credentials.", true);
+                        setStatus(extractBackendError(errData, "Invalid staff/admin credentials."), true);
                         return;
                     }
                 } else {
@@ -330,7 +305,7 @@
 
                     if (custRes.status === 400 || custRes.status === 401) {
                         const errData = await custRes.json().catch(() => ({}));
-                        setStatus(errData.message || errData.error || "Invalid username.", true);
+                        setStatus(extractBackendError(errData, "Invalid username."), true);
                         return;
                     }
                 }
@@ -363,22 +338,17 @@
             const mobileNumber = document.getElementById("regMobile").value.trim();
             const email = document.getElementById("regEmail").value.trim();
             const defaultDeliveryAddress = document.getElementById("regAddress").value.trim();
-            const role = normalizeRole(document.getElementById("regRole").value);
-            const rawPassword = role === "ROLE_ADMIN" ? document.getElementById("regPassword").value : "";
-
-            if (role === "ROLE_ADMIN" && !rawPassword) {
-                setStatus("A password is required for Admin accounts.", true);
-                return;
-            }
+            const defaultFulfillmentType = "DELIVERY";
+            const defaultPaymentMethod = "CASH";
 
             const payload = {
-                fullName: fullName,
-                username: username,
-                email: email,
-                mobileNumber: mobileNumber,
-                defaultDeliveryAddress: defaultDeliveryAddress,
-                password: rawPassword ? rawPassword : null,
-                role: role
+                fullName,
+                username,
+                email,
+                mobileNumber,
+                defaultDeliveryAddress,
+                defaultFulfillmentType,
+                defaultPaymentMethod
             };
 
             try {
@@ -390,7 +360,6 @@
                 if (res.ok) {
                     setStatus("Account created! You can now sign in.", false);
                     registerForm.reset();
-                    syncPasswordRequirement();
                     setTimeout(() => {
                         showMode("login");
                         loginIdentifierInput.value = username;
@@ -399,7 +368,7 @@
                 }
                 if (res.status === 400 || res.status === 409) {
                     const errData = await res.json().catch(() => ({}));
-                    setStatus(errData.message || errData.error || "Could not create account.", true);
+                    setStatus(extractBackendError(errData, "Could not create account."), true);
                     return;
                 }
             } catch (err) {
@@ -416,11 +385,10 @@
                 return;
             }
 
-            users.push(payload);
+            users.push({ ...payload, role: "ROLE_USER" });
             saveLocalUsers(users);
             setStatus("Account created! Switching to Login...", false);
             registerForm.reset();
-            syncPasswordRequirement();
             setTimeout(() => {
                 showMode("login");
                 loginIdentifierInput.value = username;
