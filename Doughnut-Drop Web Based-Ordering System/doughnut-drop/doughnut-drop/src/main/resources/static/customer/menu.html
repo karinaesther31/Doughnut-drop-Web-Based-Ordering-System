@@ -5,507 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Doughnut Drop - Menu</title>
     <link rel="stylesheet" href="/css/style.css">
-    <style>
-        .app-shell {
-            display: grid;
-            grid-template-columns: 230px minmax(0, 1fr) 310px;
-            gap: 18px;
-            min-height: 100vh;
-            padding: 18px;
-            max-width: 1440px;
-            margin: 0 auto;
-        }
-
-        /* Left Sidebar */
-        .left-sidebar {
-            padding: 20px 14px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 20px;
-            position: sticky;
-            top: 18px;
-            height: calc(100vh - 36px);
-        }
-        .brand-logo {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 6px 10px 16px;
-            border-bottom: 1px solid rgba(255, 250, 245, 0.18);
-            text-decoration: none;
-            color: #fff;
-            font-size: 18px;
-            font-weight: 800;
-        }
-        .side-nav {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            margin-top: 14px;
-        }
-        .side-nav a {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 11px 14px;
-            border-radius: 12px;
-            text-decoration: none;
-            color: rgba(255, 250, 245, 0.85);
-            font-size: 14px;
-            font-weight: 600;
-            border: 1px solid transparent;
-            transition: background 0.18s, color 0.18s, border-color 0.18s;
-        }
-        .side-nav a:hover {
-            background: rgba(255, 250, 245, 0.12);
-            color: #fff;
-        }
-        .side-nav a.active {
-            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
-            color: #fff;
-            font-weight: 700;
-            border-color: rgba(255, 250, 245, 0.35);
-            box-shadow: 0 8px 20px rgba(224, 59, 139, 0.35);
-        }
-        .logout-btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            padding: 10px 14px;
-            border-radius: 12px;
-            background: rgba(255, 250, 245, 0.12);
-            border: 1px solid rgba(255, 250, 245, 0.35);
-            color: #fffaf5;
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background 0.18s, border-color 0.18s;
-        }
-        .logout-btn:hover {
-            background: var(--accent);
-            border-color: var(--accent);
-            color: #fff;
-        }
-
-        /* Center Main Content */
-        .center-main {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-            min-width: 0;
-        }
-        .top-bar {
-            padding: 14px 18px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            flex-wrap: wrap;
-        }
-        .greeting h1 {
-            margin: 0 0 2px;
-            font-size: 22px;
-            font-weight: 800;
-            color: #fff;
-        }
-        .greeting p {
-            margin: 0;
-            font-size: 13px;
-            color: rgba(255, 250, 245, 0.8);
-        }
-        .search-box {
-            flex: 1;
-            min-width: 210px;
-            max-width: 340px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 9px 14px;
-            border-radius: 999px;
-            background: rgba(255, 250, 245, 0.12);
-            border: 1px solid rgba(255, 250, 245, 0.35);
-        }
-        .search-box input {
-            width: 100%;
-            border: none;
-            outline: none;
-            background: transparent;
-            color: #fff;
-            font-size: 13px;
-        }
-        .search-box input::placeholder {
-            color: rgba(255, 250, 245, 0.72);
-        }
-
-        /* Category Pills */
-        .section-title {
-            margin: 0 0 12px;
-            font-size: 16px;
-            font-weight: 800;
-            color: #fff;
-        }
-        .category-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .cat-pill {
-            padding: 9px 16px;
-            border-radius: 14px;
-            border: 1px solid rgba(255, 250, 245, 0.28);
-            background: rgba(42, 24, 16, 0.45);
-            color: rgba(255, 250, 245, 0.88);
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.16s ease;
-        }
-        .cat-pill:hover {
-            border-color: #ff8dc4;
-            color: #fff;
-        }
-        .cat-pill.active {
-            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
-            border-color: rgba(255, 250, 245, 0.4);
-            color: #fff;
-        }
-
-        /* Product Cards Grid */
-        .dishes-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-            gap: 16px;
-        }
-        .dish-card {
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 12px;
-            transition: transform 0.16s, border-color 0.16s, background 0.16s;
-        }
-        .dish-card:hover {
-            transform: translateY(-2px);
-            border-color: #ff8dc4;
-            background: rgba(42, 24, 16, 0.58);
-        }
-        .dish-card.sold-out {
-            opacity: 0.78;
-        }
-        .dish-thumb {
-            width: 100%;
-            aspect-ratio: 4 / 3;
-            border-radius: 14px;
-            background: rgba(255, 250, 245, 0.1);
-            border: 1px solid rgba(255, 250, 245, 0.18);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 48px;
-            overflow: hidden;
-        }
-        .dish-thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-        .dish-cat {
-            font-size: 11px;
-            font-weight: 700;
-            color: #ff8dc4;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-        }
-        .dish-card h3 {
-            margin: 4px 0 4px;
-            font-size: 16px;
-            font-weight: 800;
-            color: #fff;
-        }
-        .dish-card p {
-            margin: 0;
-            font-size: 12.5px;
-            color: rgba(255, 250, 245, 0.8);
-            line-height: 1.4;
-        }
-        .sold-out-badge {
-            display: inline-block;
-            margin-top: 8px;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: rgba(239, 68, 68, 0.24);
-            border: 1px solid rgba(252, 165, 165, 0.65);
-            color: #fecaca;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.03em;
-            text-transform: uppercase;
-        }
-        .dish-footer {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            padding-top: 10px;
-            border-top: 1px solid rgba(255, 250, 245, 0.16);
-        }
-        .dish-price {
-            font-size: 16px;
-            font-weight: 800;
-            color: #ff8dc4;
-        }
-        .card-actions {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .pick-btn {
-            border: 1px solid rgba(255, 250, 245, 0.35);
-            border-radius: 10px;
-            padding: 8px 10px;
-            background: rgba(255, 250, 245, 0.12);
-            color: #fffaf5;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background 0.16s, border-color 0.16s;
-        }
-        .pick-btn:hover:not(:disabled) {
-            background: rgba(255, 250, 245, 0.22);
-            border-color: #ff8dc4;
-        }
-        .pick-btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-        .add-btn {
-            border: none;
-            border-radius: 10px;
-            padding: 8px 13px;
-            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
-            color: #fff;
-            font-size: 12.5px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: filter 0.16s;
-        }
-        .add-btn:hover:not(:disabled) {
-            filter: brightness(1.08);
-        }
-        .add-btn:disabled {
-            background: rgba(255, 250, 245, 0.16);
-            color: rgba(255, 250, 245, 0.6);
-            cursor: not-allowed;
-        }
-
-        /* Right Order Summary Panel */
-        .right-order {
-            padding: 20px 18px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 16px;
-            position: sticky;
-            top: 18px;
-            height: calc(100vh - 36px);
-        }
-        .order-header h2 {
-            margin: 0 0 4px;
-            font-size: 18px;
-            font-weight: 800;
-            color: #fff;
-        }
-        .order-header p {
-            margin: 0;
-            font-size: 12px;
-            color: rgba(255, 250, 245, 0.78);
-        }
-        .order-items {
-            flex: 1;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            padding: 10px 0;
-            border-top: 1px solid rgba(255, 250, 245, 0.16);
-            border-bottom: 1px solid rgba(255, 250, 245, 0.16);
-        }
-        .order-item-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 10px 12px;
-            border-radius: 14px;
-            background: rgba(255, 250, 245, 0.08);
-            border: 1px solid rgba(255, 250, 245, 0.16);
-            font-size: 13px;
-        }
-        .order-item-name {
-            font-weight: 700;
-            color: #fff;
-        }
-        .order-item-meta {
-            font-size: 11.5px;
-            color: rgba(255, 250, 245, 0.76);
-            line-height: 1.35;
-        }
-        .qty-controls {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .qty-btn {
-            width: 24px;
-            height: 24px;
-            border-radius: 8px;
-            border: 1px solid rgba(255, 250, 245, 0.35);
-            background: rgba(255, 250, 245, 0.12);
-            color: #fff;
-            font-weight: 700;
-            cursor: pointer;
-        }
-        .summary-lines {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            font-size: 13.5px;
-        }
-        .summary-line {
-            display: flex;
-            justify-content: space-between;
-            color: rgba(255, 250, 245, 0.85);
-        }
-        .summary-total {
-            display: flex;
-            justify-content: space-between;
-            padding-top: 10px;
-            border-top: 1px solid rgba(255, 250, 245, 0.18);
-            font-size: 16px;
-            font-weight: 800;
-            color: #fff;
-        }
-        .summary-total span:last-child {
-            color: #ff8dc4;
-        }
-        .checkout-go-btn {
-            width: 100%;
-            margin-top: 14px;
-        }
-
-        /* Modal Specifics */
-        .confirm-modal-card {
-            max-width: 390px;
-            text-align: center;
-        }
-        .confirm-modal-card h2 {
-            margin: 0 0 8px;
-            font-size: 19px;
-            font-weight: 800;
-            color: #fff;
-        }
-        .confirm-modal-card p {
-            margin: 0 0 18px;
-            font-size: 13px;
-            color: rgba(255, 250, 245, 0.8);
-        }
-        .confirm-actions {
-            display: flex;
-            justify-content: center;
-            gap: 10px;
-        }
-        .flavor-modal-head {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 14px;
-        }
-        .flavor-modal-head h2 {
-            margin: 0 0 4px;
-            font-size: 19px;
-            font-weight: 800;
-            color: #fff;
-        }
-        .flavor-modal-head p {
-            margin: 0;
-            font-size: 12.5px;
-            color: rgba(255, 250, 245, 0.78);
-        }
-        .flavor-cap-pill {
-            padding: 6px 12px;
-            border-radius: 999px;
-            background: rgba(255, 141, 196, 0.2);
-            border: 1px solid rgba(255, 141, 196, 0.45);
-            color: #ffb6da;
-            font-size: 13px;
-            font-weight: 800;
-            white-space: nowrap;
-        }
-        .flavor-cap-pill.full {
-            background: rgba(224, 59, 139, 0.35);
-            border-color: #ff8dc4;
-            color: #fff;
-        }
-        .flavor-rows {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin: 14px 0 18px;
-        }
-        .flavor-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 10px 14px;
-            border-radius: 14px;
-            background: rgba(255, 250, 245, 0.08);
-            border: 1px solid rgba(255, 250, 245, 0.16);
-        }
-        .flavor-row-name {
-            font-size: 14px;
-            font-weight: 700;
-            color: #fff;
-        }
-        .flavor-limit-msg {
-            min-height: 18px;
-            font-size: 12px;
-            font-weight: 700;
-            color: #fecaca;
-            margin-bottom: 12px;
-        }
-        .flavor-modal-actions {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 10px;
-        }
-
-        @media (max-width: 1150px) {
-            .app-shell {
-                grid-template-columns: 210px minmax(0, 1fr);
-            }
-            .right-order {
-                grid-column: 1 / -1;
-                position: static;
-                height: auto;
-            }
-        }
-        @media (max-width: 780px) {
-            .app-shell {
-                grid-template-columns: 1fr;
-                padding: 12px;
-            }
-            .left-sidebar {
-                position: static;
-                height: auto;
-            }
-        }
-    </style>
 </head>
 <body class="customer-body">
 
@@ -611,7 +110,7 @@
 <div id="logoutConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle">
     <div class="modal-card confirm-modal-card">
         <h2 id="logoutConfirmTitle">Are you sure you want to log out?</h2>
-        <p>Your current unchecked box items will stay saved for your next visit.</p>
+        <p>Any unchecked items in your current order will be cleared upon logging out.</p>
         <div class="confirm-actions">
             <button type="button" id="logoutNoBtn" class="btn-secondary">No</button>
             <button type="button" id="logoutYesBtn" class="btn-primary">Yes</button>
@@ -624,15 +123,70 @@
     (function () {
         const CURRENT_USER_KEY = "dd_current_user_v1";
         const SELECTED_BOX_KEY = "dd_selected_box_v1";
+        const DRAFT_CART_BASE_KEY = "dd_draft_cart_v1";
+        const LAST_CART_OWNER_KEY = "dd_last_cart_owner_v1";
         const PRODUCTS_STORAGE_KEY = "dd_products_v1";
         const FLAVORS_STORAGE_KEY = "dd_flavors_v1";
         const FLAVOR_SELECTION_KEY = "dd_flavor_selection_v1";
         const MAX_BOX_PIECES = 21;
 
-        let cart = [];
+        let isLoggingOut = false;
+
+        function getCurrentUser() {
+            try {
+                return JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || "null");
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function resolveUserToken(user) {
+            const raw = user?.id || user?.username || user?.email || "";
+            return String(raw).trim().toLowerCase();
+        }
+
+        function getDraftCartKey(userToken = resolveUserToken(getCurrentUser()) || "guest") {
+            return `${DRAFT_CART_BASE_KEY}_${encodeURIComponent(userToken)}`;
+        }
+
+        function normalizeCartArray(rawItems) {
+            if (!Array.isArray(rawItems)) return [];
+            return rawItems
+                .filter(item => item && item.name)
+                .map(item => ({
+                    name: String(item.name),
+                    price: Number(item.price || 0),
+                    qty: Math.max(1, Number(item.qty || 1)),
+                    flavors: Array.isArray(item.flavors)
+                        ? item.flavors
+                            .filter(f => f && f.name && Number(f.qty || 0) > 0)
+                            .map(f => ({ name: String(f.name), qty: Number(f.qty) }))
+                        : []
+                }));
+        }
+
+        function clearUncheckedCartStorage(userToken) {
+            localStorage.removeItem(SELECTED_BOX_KEY);
+            localStorage.removeItem(FLAVOR_SELECTION_KEY);
+            localStorage.removeItem(getDraftCartKey(userToken || "guest"));
+            if (userToken) {
+                localStorage.removeItem(getDraftCartKey(userToken));
+            }
+            const lastOwner = localStorage.getItem(LAST_CART_OWNER_KEY);
+            if (lastOwner) {
+                localStorage.removeItem(getDraftCartKey(lastOwner));
+            }
+            localStorage.removeItem(LAST_CART_OWNER_KEY);
+        }
 
         function loadSavedCart() {
             try {
+                const userToken = resolveUserToken(getCurrentUser()) || "guest";
+                const rawDraft = localStorage.getItem(getDraftCartKey(userToken));
+                if (rawDraft !== null) {
+                    return normalizeCartArray(JSON.parse(rawDraft));
+                }
+
                 const savedBox = JSON.parse(localStorage.getItem(SELECTED_BOX_KEY) || "null");
                 if (savedBox && savedBox.name) {
                     let savedFlavors = Array.isArray(savedBox.flavors) ? savedBox.flavors : [];
@@ -642,26 +196,49 @@
                             savedFlavors = flavorSel.items;
                         }
                     }
-                    return [{
+                    return normalizeCartArray([{
                         name: savedBox.name,
                         price: Number(savedBox.price || 0),
                         qty: Number(savedBox.qty || 1),
                         flavors: savedFlavors
-                    }];
+                    }]);
                 }
             } catch (err) {}
             return [];
         }
 
-        cart = loadSavedCart();
+        let cart = loadSavedCart();
 
-        try {
-            const currentUser = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || "null");
-            const greetingEl = document.getElementById("customerGreeting");
-            if (greetingEl && currentUser && (currentUser.fullName || currentUser.username)) {
-                greetingEl.textContent = "Hey, " + (currentUser.fullName || currentUser.username);
+        function syncGreeting() {
+            try {
+                const currentUser = getCurrentUser();
+                const greetingEl = document.getElementById("customerGreeting");
+                if (greetingEl && currentUser && (currentUser.fullName || currentUser.username)) {
+                    greetingEl.textContent = "Hey, " + (currentUser.fullName || currentUser.username);
+                }
+            } catch (err) {}
+        }
+
+        syncGreeting();
+
+        function saveCart() {
+            if (isLoggingOut) return;
+            const userToken = resolveUserToken(getCurrentUser()) || "guest";
+            const draftKey = getDraftCartKey(userToken);
+
+            if (cart.length > 0) {
+                localStorage.setItem(draftKey, JSON.stringify(cart));
+                localStorage.setItem(SELECTED_BOX_KEY, JSON.stringify({
+                    name: cart[0].name,
+                    price: cart[0].price,
+                    qty: cart[0].qty,
+                    flavors: cart[0].flavors || []
+                }));
+            } else {
+                localStorage.removeItem(draftKey);
+                localStorage.removeItem(SELECTED_BOX_KEY);
             }
-        } catch (err) {}
+        }
 
         const logoutLink = document.getElementById("customerLogoutLink");
         const logoutModal = document.getElementById("logoutConfirmModal");
@@ -678,7 +255,10 @@
             if (e.target === logoutModal) logoutModal.classList.remove("open");
         });
         logoutYesBtn?.addEventListener("click", () => {
-            saveCart();
+            isLoggingOut = true;
+            const userToken = resolveUserToken(getCurrentUser());
+            cart = [];
+            clearUncheckedCartStorage(userToken);
             localStorage.removeItem(CURRENT_USER_KEY);
             window.location.href = "/auth/login.html";
         });
@@ -727,19 +307,6 @@
             const stockNum = Number(item.stock ?? 0);
             const statusText = String(item.status || "").toLowerCase();
             return stockNum <= 0 || statusText.includes("out of stock") || statusText.includes("sold out");
-        }
-
-        function saveCart() {
-            if (cart.length > 0) {
-                localStorage.setItem(SELECTED_BOX_KEY, JSON.stringify({
-                    name: cart[0].name,
-                    price: cart[0].price,
-                    qty: cart[0].qty,
-                    flavors: cart[0].flavors || []
-                }));
-            } else {
-                localStorage.removeItem(SELECTED_BOX_KEY);
-            }
         }
 
         function formatFlavorSummary(flavors) {
@@ -995,6 +562,7 @@
 
             const products = getSyncedProducts();
             renderCategories(products);
+            syncGreeting();
 
             cart = loadSavedCart();
             renderOrderSummary();
@@ -1108,14 +676,22 @@
                     alert("All items are Sold Out Today.");
                     return;
                 }
-                localStorage.setItem(SELECTED_BOX_KEY, JSON.stringify({
+                cart = [{
                     name: firstAvailable.name,
                     price: Number(firstAvailable.price || 0),
                     qty: 1,
                     flavors: []
-                }));
+                }];
+                saveCart();
             }
             window.location.href = "/customer/checkout.html";
+        });
+
+        window.addEventListener("pagehide", () => {
+            if (!isLoggingOut) saveCart();
+        });
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden && !isLoggingOut) saveCart();
         });
 
         const searchInput = document.getElementById("menuSearchInput");
@@ -1124,12 +700,23 @@
         }
 
         window.addEventListener("storage", e => {
-            if (e.key === PRODUCTS_STORAGE_KEY || e.key === FLAVORS_STORAGE_KEY || e.key === SELECTED_BOX_KEY || e.key === FLAVOR_SELECTION_KEY) {
-                renderMenuCards();
+            const userToken = resolveUserToken(getCurrentUser()) || "guest";
+            if (
+                e.key === PRODUCTS_STORAGE_KEY ||
+                e.key === FLAVORS_STORAGE_KEY ||
+                e.key === SELECTED_BOX_KEY ||
+                e.key === FLAVOR_SELECTION_KEY ||
+                e.key === CURRENT_USER_KEY ||
+                e.key === getDraftCartKey(userToken)
+            ) {
+                syncGreeting();
+                cart = loadSavedCart();
+                renderOrderSummary();
             }
         });
-        window.addEventListener("focus", renderMenuCards);
+
         window.addEventListener("pageshow", () => {
+            syncGreeting();
             cart = loadSavedCart();
             renderOrderSummary();
         });
