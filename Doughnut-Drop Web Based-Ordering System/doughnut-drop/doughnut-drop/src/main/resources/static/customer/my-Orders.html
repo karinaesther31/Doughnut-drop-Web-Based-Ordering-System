@@ -11,7 +11,7 @@
 
 <div class="app-shell">
     <!-- Left Navigation Sidebar -->
-    <aside class="glass-panel left-sidebar">
+    <aside class="glass-panel left-sidebar anim-enter">
         <div>
             <a href="/customer/menu.html" class="brand-logo">
                 <span>🍩</span>
@@ -29,7 +29,7 @@
 
     <!-- Main Orders Column -->
     <main class="main-col">
-        <header class="glass-panel top-bar">
+        <header class="glass-panel top-bar anim-enter anim-enter-delay-1">
             <div>
                 <h1>My Orders</h1>
                 <p>Track your doughnut box deliveries, pick-ups, and order history.</p>
@@ -129,7 +129,7 @@
 
             if (!orders.length) {
                 container.innerHTML = `
-                    <div class="glass-panel empty-state">
+                    <div class="glass-panel empty-state anim-enter anim-enter-delay-2">
                         <h2>No Orders Yet</h2>
                         <p>You haven't placed any Doughnut Drop orders yet. Head to the menu to build a box!</p>
                         <a href="/customer/menu.html" class="btn-primary">Browse Menu</a>
@@ -158,7 +158,7 @@
                 }).join("");
 
                 return `
-                    <article class="glass-panel order-card" data-index="${idx}">
+                    <article class="glass-panel order-card anim-enter" style="animation-delay: ${Math.min(idx, 5) * 55 + 90}ms;" data-index="${idx}">
                         <div class="order-card-head">
                             <div>
                                 <h2 class="order-id"></h2>

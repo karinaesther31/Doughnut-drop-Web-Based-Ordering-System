@@ -10,7 +10,7 @@
 </head>
 <body class="customer-body">
 
-<header class="customer-header">
+<header class="customer-header anim-enter">
     <a href="/customer/menu.html" class="customer-brand">
         🍩 Doughnut Drop
     </a>
@@ -24,13 +24,13 @@
 </header>
 
 <main class="customer-main">
-    <section class="menu-heading">
+    <section class="menu-heading anim-enter anim-enter-delay-1">
         <h1 id="pageMainHeading">Checkout</h1>
         <p id="pageSubHeading">Pin your delivery spot on the map or choose Pick Up, then pick your payment method.</p>
     </section>
 
     <!-- Checkout Form View -->
-    <section class="checkout-card" id="checkoutFormView">
+    <section class="checkout-card anim-enter anim-enter-delay-2" id="checkoutFormView">
         <h2 id="checkoutBoxTitle">Classic Assorted Box</h2>
 
         <div id="checkoutFlavors">
@@ -122,7 +122,7 @@
     </section>
 
     <!-- Post-Order Live Status & Receipt View -->
-    <section class="checkout-card tracker-panel" id="orderTrackerView">
+    <section class="checkout-card tracker-panel anim-enter" id="orderTrackerView">
         <div class="tracker-banner">
             <div>
                 <h2 style="margin: 0 0 4px;">🎉 Order Placed!</h2>
@@ -580,7 +580,12 @@
             if (pageMainHeading) pageMainHeading.textContent = "Order Confirmed";
             if (pageSubHeading) pageSubHeading.textContent = "Track your Doughnut Drop order progress below.";
             if (checkoutFormView) checkoutFormView.style.display = "none";
-            if (orderTrackerView) orderTrackerView.classList.add("active");
+            if (orderTrackerView) {
+                orderTrackerView.classList.add("active");
+                orderTrackerView.classList.remove("anim-enter");
+                void orderTrackerView.offsetWidth;
+                orderTrackerView.classList.add("anim-enter");
+            }
             renderTracker();
         });
 

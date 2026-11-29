@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Doughnut Drop | Admin Dashboard</title>
     <link rel="stylesheet" href="/css/style.css" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 
 <body>
@@ -22,6 +21,7 @@
                 <a href="/admin/dashboard.html" class="active">Dashboard</a>
                 <a href="/admin/products.html">Products</a>
                 <a href="/admin/orders.html">Orders</a>
+                <a href="/admin/settings.html">Settings</a>
             </nav>
         </div>
 
@@ -36,9 +36,12 @@
                 <p>Welcome to Doughnut Drop Admin Panel!</p>
             </div>
 
-            <div class="admin-profile">
-                <span>👤</span>
-                <span>Administrator</span>
+            <div class="header-right-actions">
+                <a href="/admin/settings.html" class="btn-ghost settings-quick-btn">⚙️ Settings</a>
+                <div class="admin-profile">
+                    <span>👤</span>
+                    <span id="adminDisplayName">Administrator</span>
+                </div>
             </div>
         </header>
 
@@ -46,64 +49,27 @@
         <section class="dashboard-cards" aria-label="Dashboard Summary">
             <div class="stat-card">
                 <p class="stat-label">Total Products</p>
-                <div class="stat-value">1</div>
+                <div class="stat-value" id="totalProductsCount">0</div>
                 <span class="stat-sub">Available products</span>
             </div>
 
             <div class="stat-card">
                 <p class="stat-label">Total Orders</p>
-                <div class="stat-value accent">25</div>
+                <div class="stat-value accent" id="totalOrdersCount">0</div>
                 <span class="stat-sub">All customer orders</span>
             </div>
 
             <div class="stat-card">
                 <p class="stat-label">Pending Orders</p>
-                <div class="stat-value">8</div>
+                <div class="stat-value" id="pendingOrdersCount">0</div>
                 <span class="stat-sub">Waiting for processing</span>
             </div>
 
             <div class="stat-card">
                 <p class="stat-label">Completed Orders</p>
-                <div class="stat-value">17</div>
+                <div class="stat-value" id="completedOrdersCount">0</div>
                 <span class="stat-sub">Successfully completed</span>
             </div>
-        </section>
-
-        <!-- STORE LOCATION CONFIGURATION -->
-        <section class="store-location-card" aria-label="Store Location Settings">
-            <div class="store-location-header">
-                <div>
-                    <h2>Store Location (Delivery Origin)</h2>
-                    <p>Type your store location/address, edit latitude/longitude, or click/drag the map pin.</p>
-                </div>
-            </div>
-
-            <form id="storeLocationForm" class="store-form-grid">
-                <div class="store-field">
-                    <label for="storeNameInput">Store / Branch Name</label>
-                    <input type="text" id="storeNameInput" placeholder="Doughnut Drop Main Branch" required />
-                </div>
-
-                <div class="store-field">
-                    <label for="storeAddressInput">Store Location / Address</label>
-                    <input type="text" id="storeAddressInput" placeholder="Type street, barangay, or city..." />
-                </div>
-
-                <div class="store-field">
-                    <label for="storeLatInput">Latitude</label>
-                    <input type="text" id="storeLatInput" inputmode="decimal" placeholder="13.1391" required />
-                </div>
-
-                <div class="store-field">
-                    <label for="storeLngInput">Longitude</label>
-                    <input type="text" id="storeLngInput" inputmode="decimal" placeholder="123.7436" required />
-                </div>
-
-                <button type="submit" class="save-store-btn">Save Store Pin</button>
-            </form>
-
-            <div id="adminStoreMap"></div>
-            <div id="storeLocationStatus" class="store-status-note"></div>
         </section>
 
         <!-- RECENT ORDERS -->
@@ -136,10 +102,10 @@
 
 <!-- Admin / Staff Logout Confirmation Modal -->
 <div id="adminLogoutConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="adminLogoutConfirmTitle">
-    <div class="modal-box" style="max-width: 390px; text-align: center;">
+    <div class="modal-box logout-confirm-box">
         <h2 id="adminLogoutConfirmTitle">Are you sure you want to log out?</h2>
-        <p style="margin: 0 0 18px; color: var(--muted);">You will be returned to the login screen.</p>
-        <div class="modal-actions" style="justify-content: center;">
+        <p class="modal-subtext">You will be returned to the login screen.</p>
+        <div class="modal-actions modal-actions-center">
             <button type="button" id="adminLogoutNoBtn" class="btn-ghost">No</button>
             <button type="button" id="adminLogoutYesBtn" class="btn-primary">Yes</button>
         </div>
@@ -147,10 +113,22 @@
 </div>
 
 <script src="/js/admin.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
     (function () {
         const CURRENT_USER_KEY = "dd_current_user_v1";
+        const PRODUCTS_STORAGE_KEY = "dd_products_v1";
+        const ORDER_KEYS = ["dd_orders_v1", "dd_customer_orders_v1", "orders"];
+
+        /* --- Admin Name --- */
+        try {
+            const user = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || "null");
+            const nameEl = document.getElementById("adminDisplayName");
+            if (nameEl && user && (user.fullName || user.username)) {
+                nameEl.textContent = user.fullName || user.username;
+            }
+        } catch (err) {}
+
+        /* --- Logout Confirmation --- */
         const logoutLink = document.getElementById("adminLogoutLink");
         const logoutModal = document.getElementById("adminLogoutConfirmModal");
         const logoutYesBtn = document.getElementById("adminLogoutYesBtn");
@@ -175,118 +153,192 @@
             localStorage.removeItem(CURRENT_USER_KEY);
             window.location.href = "/auth/login.html";
         });
-    })();
-</script>
-<script>
-    (function () {
-        const STORE_LOCATION_KEY = "dd_store_location_v1";
-        const DEFAULT_STORE = {
-            name: "Doughnut Drop Store",
-            location: "",
-            lat: 13.1391,
-            lng: 123.7436
-        };
 
-        const nameInput = document.getElementById("storeNameInput");
-        const addressInput = document.getElementById("storeAddressInput");
-        const latInput = document.getElementById("storeLatInput");
-        const lngInput = document.getElementById("storeLngInput");
-        const form = document.getElementById("storeLocationForm");
-        const statusEl = document.getElementById("storeLocationStatus");
-
-        function loadSavedStore() {
+        /* --- Data Sync (API + localStorage Fallback) --- */
+        function readStorageArray(key) {
             try {
-                const raw = JSON.parse(localStorage.getItem(STORE_LOCATION_KEY) || "null");
-                const lat = Number(raw?.lat);
-                const lng = Number(raw?.lng);
-                if (Number.isFinite(lat) && Number.isFinite(lng)) {
-                    return {
-                        name: (raw?.name || DEFAULT_STORE.name).trim() || DEFAULT_STORE.name,
-                        location: String(raw?.location || raw?.address || "").trim(),
-                        lat,
-                        lng
-                    };
-                }
+                const raw = JSON.parse(localStorage.getItem(key) || "null");
+                if (Array.isArray(raw)) return raw;
+                if (raw && Array.isArray(raw.orders)) return raw.orders;
+                if (raw && Array.isArray(raw.products)) return raw.products;
             } catch (err) {}
-            return { ...DEFAULT_STORE };
+            return null;
         }
 
-        let currentStore = loadSavedStore();
-        if (nameInput) nameInput.value = currentStore.name;
-        if (addressInput) addressInput.value = currentStore.location;
-        if (latInput) latInput.value = String(currentStore.lat);
-        if (lngInput) lngInput.value = String(currentStore.lng);
+        function getLocalProducts() {
+            const list = readStorageArray(PRODUCTS_STORAGE_KEY);
+            return list || [];
+        }
 
-        let adminMap = null;
-        let storeMarker = null;
+        function getLocalOrders() {
+            const merged = [];
+            const seenIds = new Set();
 
-        function placeStoreMarker(lat, lng, recenter = false) {
-            if (!adminMap) return;
-            if (!storeMarker) {
-                storeMarker = L.marker([lat, lng], { draggable: true }).addTo(adminMap);
-                storeMarker.bindPopup("🍩 Store Origin").openPopup();
-                storeMarker.on("dragend", e => {
-                    const pos = e.target.getLatLng();
-                    if (latInput) latInput.value = pos.lat.toFixed(6);
-                    if (lngInput) lngInput.value = pos.lng.toFixed(6);
-                    if (statusEl) statusEl.textContent = "Pin moved — click Save Store Pin to apply to checkout.";
+            ORDER_KEYS.forEach(key => {
+                const list = readStorageArray(key);
+                if (!list) return;
+                list.forEach(order => {
+                    if (!order || typeof order !== "object") return;
+                    const id = String(order.id ?? order.orderId ?? order.code ?? JSON.stringify(order));
+                    if (!seenIds.has(id)) {
+                        seenIds.add(id);
+                        merged.push(order);
+                    }
                 });
-            } else {
-                storeMarker.setLatLng([lat, lng]);
-            }
-            if (recenter) {
-                adminMap.setView([lat, lng], 14);
-            }
-        }
-
-        if (typeof L !== "undefined" && document.getElementById("adminStoreMap")) {
-            adminMap = L.map("adminStoreMap").setView([currentStore.lat, currentStore.lng], 14);
-            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-                attribution: "&copy; OpenStreetMap contributors"
-            }).addTo(adminMap);
-
-            placeStoreMarker(currentStore.lat, currentStore.lng, false);
-
-            adminMap.on("click", e => {
-                if (latInput) latInput.value = e.latlng.lat.toFixed(6);
-                if (lngInput) lngInput.value = e.latlng.lng.toFixed(6);
-                placeStoreMarker(e.latlng.lat, e.latlng.lng, false);
-                if (statusEl) statusEl.textContent = "Map pin updated — click Save Store Pin to apply to checkout.";
             });
+
+            return merged;
         }
 
-        function syncInputsToMap() {
-            const lat = Number((latInput?.value || "").trim());
-            const lng = Number((lngInput?.value || "").trim());
-            if (latInput?.value.trim() && lngInput?.value.trim() && Number.isFinite(lat) && Number.isFinite(lng)) {
-                placeStoreMarker(lat, lng, true);
+        async function fetchJsonIfAvailable(url) {
+            try {
+                const res = await fetch(url, { headers: { "Accept": "application/json" } });
+                if (!res.ok) return null;
+                const data = await res.json();
+                if (Array.isArray(data)) return data;
+                if (data && Array.isArray(data.orders)) return data.orders;
+                if (data && Array.isArray(data.products)) return data.products;
+                if (data && Array.isArray(data.content)) return data.content;
+            } catch (err) {}
+            return null;
+        }
+
+        function getOrderStatus(order) {
+            return String(order.status ?? order.orderStatus ?? order.state ?? "Pending").trim();
+        }
+
+        function isCompletedStatus(status) {
+            const s = status.toLowerCase();
+            return s.includes("complet") || s.includes("deliver") || s.includes("picked up") || s.includes("done");
+        }
+
+        function isCancelledStatus(status) {
+            const s = status.toLowerCase();
+            return s.includes("cancel") || s.includes("reject");
+        }
+
+        function getCustomerName(order) {
+            return (
+                order.customerName ||
+                order.fullName ||
+                order.customer?.fullName ||
+                order.customer?.name ||
+                order.user?.fullName ||
+                order.user?.username ||
+                order.username ||
+                "Customer"
+            );
+        }
+
+        function getOrderProductsText(order) {
+            if (Array.isArray(order.items) && order.items.length) {
+                return order.items
+                    .map(it => {
+                        const name = it.name || it.productName || it.boxName || "Doughnut Box";
+                        const qty = Number(it.qty ?? it.quantity ?? 1);
+                        return qty > 1 ? `${name} ×${qty}` : name;
+                    })
+                    .join(", ");
             }
+            if (order.box && (order.box.name || order.name)) {
+                const name = order.box.name || order.name;
+                const qty = Number(order.box.qty ?? order.qty ?? 1);
+                return qty > 1 ? `${name} ×${qty}` : name;
+            }
+            return order.productName || order.product || order.boxName || order.name || "Doughnut Box";
         }
 
-        latInput?.addEventListener("change", syncInputsToMap);
-        lngInput?.addEventListener("change", syncInputsToMap);
+        function renderDashboard(products, orders) {
+            const totalProductsEl = document.getElementById("totalProductsCount");
+            const totalOrdersEl = document.getElementById("totalOrdersCount");
+            const pendingOrdersEl = document.getElementById("pendingOrdersCount");
+            const completedOrdersEl = document.getElementById("completedOrdersCount");
+            const tableBody = document.getElementById("recentOrdersTable");
 
-        form?.addEventListener("submit", e => {
-            e.preventDefault();
-            const name = (nameInput?.value || DEFAULT_STORE.name).trim() || DEFAULT_STORE.name;
-            const location = (addressInput?.value || "").trim();
-            const lat = Number((latInput?.value || "").trim());
-            const lng = Number((lngInput?.value || "").trim());
+            const availableProducts = products.filter(p => {
+                const stock = p.stock !== undefined ? Number(p.stock) : 1;
+                const status = String(p.status || "").toLowerCase();
+                return stock > 0 && !status.includes("out of stock") && !status.includes("sold out");
+            });
 
-            if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-                if (statusEl) statusEl.textContent = "Please enter valid Latitude (-90 to 90) and Longitude (-180 to 180).";
+            const pendingCount = orders.filter(o => {
+                const st = getOrderStatus(o);
+                return !isCompletedStatus(st) && !isCancelledStatus(st);
+            }).length;
+
+            const completedCount = orders.filter(o => isCompletedStatus(getOrderStatus(o))).length;
+
+            if (totalProductsEl) totalProductsEl.textContent = String(availableProducts.length || products.length);
+            if (totalOrdersEl) totalOrdersEl.textContent = String(orders.length);
+            if (pendingOrdersEl) pendingOrdersEl.textContent = String(pendingCount);
+            if (completedOrdersEl) completedOrdersEl.textContent = String(completedCount);
+
+            if (!tableBody) return;
+
+            if (!orders.length) {
+                tableBody.innerHTML = `<tr><td colspan="4">NO recent orders available</td></tr>`;
                 return;
             }
 
-            currentStore = { name, location, lat, lng };
-            localStorage.setItem(STORE_LOCATION_KEY, JSON.stringify(currentStore));
-            placeStoreMarker(lat, lng, true);
+            const recent = [...orders].slice(-8).reverse();
+            tableBody.innerHTML = recent.map((order, idx) => {
+                const orderId = String(order.id ?? order.orderId ?? order.code ?? `ORD-${orders.length - idx}`);
+                const customer = getCustomerName(order);
+                const productText = getOrderProductsText(order);
+                const status = getOrderStatus(order);
+                const pillClass = isCompletedStatus(status) ? "status-completed" : "status-pending";
 
-            const locText = location ? ` • ${location}` : "";
-            if (statusEl) {
-                statusEl.textContent = `Saved "${name}"${locText} (${lat.toFixed(5)}, ${lng.toFixed(5)}) for checkout delivery distance.`;
+                return `
+                    <tr>
+                        <td class="order-id-cell"></td>
+                        <td class="order-cust-cell"></td>
+                        <td class="order-prod-cell"></td>
+                        <td><span class="status-pill ${pillClass} order-status-cell"></span></td>
+                    </tr>
+                `;
+            }).join("");
+
+            const rows = tableBody.querySelectorAll("tr");
+            recent.forEach((order, idx) => {
+                const orderId = String(order.id ?? order.orderId ?? order.code ?? `ORD-${orders.length - idx}`);
+                rows[idx].querySelector(".order-id-cell").textContent = orderId;
+                rows[idx].querySelector(".order-cust-cell").textContent = getCustomerName(order);
+                rows[idx].querySelector(".order-prod-cell").textContent = getOrderProductsText(order);
+                rows[idx].querySelector(".order-status-cell").textContent = getOrderStatus(order);
+            });
+        }
+
+        async function syncDashboard() {
+            const localProducts = getLocalProducts();
+            const localOrders = getLocalOrders();
+            renderDashboard(localProducts, localOrders);
+
+            const [apiProducts, apiOrders] = await Promise.all([
+                fetchJsonIfAvailable("/api/products"),
+                fetchJsonIfAvailable("/api/orders")
+            ]);
+
+            const finalProducts = apiProducts || localProducts;
+            const finalOrders = apiOrders || localOrders;
+
+            if (apiProducts) {
+                localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(apiProducts));
+            }
+            if (apiOrders) {
+                localStorage.setItem("dd_orders_v1", JSON.stringify(apiOrders));
+            }
+
+            renderDashboard(finalProducts, finalOrders);
+        }
+
+        window.addEventListener("storage", e => {
+            if (!e.key || e.key === PRODUCTS_STORAGE_KEY || ORDER_KEYS.includes(e.key) || e.key === CURRENT_USER_KEY) {
+                syncDashboard();
             }
         });
+        window.addEventListener("focus", syncDashboard);
+
+        syncDashboard();
     })();
 </script>
 </body>

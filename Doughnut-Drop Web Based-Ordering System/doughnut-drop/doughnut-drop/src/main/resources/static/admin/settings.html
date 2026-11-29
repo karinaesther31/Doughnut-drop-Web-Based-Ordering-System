@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Doughnut Drop | Admin Settings</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+
+<body>
+<div class="dash-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div>
+            <a href="/admin/dashboard.html" class="sidebar-brand">
+                <span>🍩</span>
+                <span>Doughnut Drop</span>
+            </a>
+
+            <nav class="sidebar-nav" aria-label="Admin Navigation">
+                <a href="/admin/dashboard.html">Dashboard</a>
+                <a href="/admin/products.html">Products</a>
+                <a href="/admin/orders.html">Orders</a>
+                <a href="/admin/settings.html" class="active">Settings</a>
+            </nav>
+        </div>
+
+        <a href="/auth/login.html" id="adminLogoutLink" class="logout-link">Logout</a>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        <header class="top-header">
+            <div>
+                <h1>Settings</h1>
+                <p>Manage account security, delivery rates, and store origin</p>
+            </div>
+
+            <div class="admin-profile">
+                <span>👤</span>
+                <span id="adminHeaderName">Administrator</span>
+            </div>
+        </header>
+
+        <div class="settings-stack">
+            <!-- 1. ACCOUNT & SECURITY (PROFILE + CHANGE PASSWORD) -->
+            <div class="settings-two-col">
+                <section class="settings-card" aria-label="Admin Account Settings">
+                    <div class="settings-card-head">
+                        <h2>Account Details</h2>
+                        <p>Update your administrator display name and contact info.</p>
+                    </div>
+
+                    <form id="adminAccountForm" class="settings-form">
+                        <div class="settings-field">
+                            <label for="adminFullNameInput">Display / Full Name</label>
+                            <input type="text" id="adminFullNameInput" placeholder="Administrator" required />
+                        </div>
+
+                        <div class="settings-field">
+                            <label for="adminUsernameInput">Username</label>
+                            <input type="text" id="adminUsernameInput" placeholder="admin" required />
+                        </div>
+
+                        <div class="settings-field">
+                            <label for="adminEmailInput">Email Address</label>
+                            <input type="email" id="adminEmailInput" placeholder="admin@doughnutdrop.ph" />
+                        </div>
+
+                        <div class="settings-actions">
+                            <button type="submit" class="btn-primary">Save Account</button>
+                        </div>
+                        <div id="accountStatusMsg" class="settings-status"></div>
+                    </form>
+                </section>
+
+                <section class="settings-card" aria-label="Change Password">
+                    <div class="settings-card-head">
+                        <h2>Change Password</h2>
+                        <p>Keep your staff &amp; admin account secure with a strong password.</p>
+                    </div>
+
+                    <form id="changePasswordForm" class="settings-form">
+                        <div class="settings-field">
+                            <label for="currentPasswordInput">Current Password</label>
+                            <div class="password-input-wrap">
+                                <input type="password" id="currentPasswordInput" placeholder="Enter current password" required />
+                                <button type="button" class="pass-eye-btn" data-target="currentPasswordInput">Show</button>
+                            </div>
+                        </div>
+
+                        <div class="settings-field">
+                            <label for="newPasswordInput">New Password</label>
+                            <div class="password-input-wrap">
+                                <input type="password" id="newPasswordInput" placeholder="At least 6 characters" minlength="6" required />
+                                <button type="button" class="pass-eye-btn" data-target="newPasswordInput">Show</button>
+                            </div>
+                        </div>
+
+                        <div class="settings-field">
+                            <label for="confirmPasswordInput">Confirm New Password</label>
+                            <div class="password-input-wrap">
+                                <input type="password" id="confirmPasswordInput" placeholder="Re-enter new password" minlength="6" required />
+                                <button type="button" class="pass-eye-btn" data-target="confirmPasswordInput">Show</button>
+                            </div>
+                        </div>
+
+                        <div class="settings-actions">
+                            <button type="submit" class="btn-primary">Update Password</button>
+                        </div>
+                        <div id="passwordStatusMsg" class="settings-status"></div>
+                    </form>
+                </section>
+            </div>
+
+            <!-- 2. STORE & DELIVERY PREFERENCES -->
+            <section class="settings-card" aria-label="Store and Delivery Preferences">
+                <div class="settings-card-head">
+                    <h2>Store &amp; Delivery Preferences</h2>
+                    <p>Configure delivery fees, maximum box capacity, and active order modes.</p>
+                </div>
+
+                <form id="storePrefsForm" class="settings-form">
+                    <div class="settings-grid-4">
+                        <div class="settings-field">
+                            <label for="baseDeliveryFeeInput">Base Delivery Fee (₱)</label>
+                            <input type="number" id="baseDeliveryFeeInput" min="0" step="1" placeholder="35" required />
+                        </div>
+
+                        <div class="settings-field">
+                            <label for="perKmRateInput">Per-Kilometer Rate (₱/km)</label>
+                            <input type="number" id="perKmRateInput" min="0" step="1" placeholder="10" required />
+                        </div>
+
+                        <div class="settings-field">
+                            <label for="maxDistanceInput">Max Delivery Radius (km)</label>
+                            <input type="number" id="maxDistanceInput" min="1" step="0.5" placeholder="15" required />
+                        </div>
+
+                        <div class="settings-field">
+                            <label for="boxLimitInput">Max Pieces per Assorted Box</label>
+                            <input type="number" id="boxLimitInput" min="1" max="50" step="1" placeholder="21" required />
+                        </div>
+                    </div>
+
+                    <div class="settings-toggles">
+                        <label class="toggle-item">
+                            <input type="checkbox" id="acceptOrdersToggle" checked />
+                            <span>Accepting Online Orders</span>
+                        </label>
+                        <label class="toggle-item">
+                            <input type="checkbox" id="enableDeliveryToggle" checked />
+                            <span>Enable Delivery Option</span>
+                        </label>
+                        <label class="toggle-item">
+                            <input type="checkbox" id="enablePickupToggle" checked />
+                            <span>Enable Store Pickup Option</span>
+                        </label>
+                    </div>
+
+                    <div class="settings-actions">
+                        <button type="submit" class="btn-primary">Save Preferences</button>
+                    </div>
+                    <div id="prefsStatusMsg" class="settings-status"></div>
+                </form>
+            </section>
+
+            <!-- 3. STORE LOCATION (DELIVERY ORIGIN) -->
+            <section class="store-location-card" aria-label="Store Location Settings">
+                <div class="store-location-header">
+                    <div>
+                        <h2>Store Location (Delivery Origin)</h2>
+                        <p>Type your store location/address, edit latitude/longitude, or click/drag the map pin.</p>
+                    </div>
+                </div>
+
+                <form id="storeLocationForm" class="store-form-grid">
+                    <div class="store-field">
+                        <label for="storeNameInput">Store / Branch Name</label>
+                        <input type="text" id="storeNameInput" placeholder="Doughnut Drop Main Branch" required />
+                    </div>
+
+                    <div class="store-field">
+                        <label for="storeAddressInput">Store Location / Address</label>
+                        <input type="text" id="storeAddressInput" placeholder="Type street, barangay, or city..." />
+                    </div>
+
+                    <div class="store-field">
+                        <label for="storeLatInput">Latitude</label>
+                        <input type="text" id="storeLatInput" inputmode="decimal" placeholder="13.1391" required />
+                    </div>
+
+                    <div class="store-field">
+                        <label for="storeLngInput">Longitude</label>
+                        <input type="text" id="storeLngInput" inputmode="decimal" placeholder="123.7436" required />
+                    </div>
+
+                    <button type="submit" class="save-store-btn">Save Store Pin</button>
+                </form>
+
+                <div id="adminStoreMap"></div>
+                <div id="storeLocationStatus" class="store-status-note"></div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<!-- Admin / Staff Logout Confirmation Modal -->
+<div id="adminLogoutConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="adminLogoutConfirmTitle">
+    <div class="modal-box logout-confirm-box">
+        <h2 id="adminLogoutConfirmTitle">Are you sure you want to log out?</h2>
+        <p class="modal-subtext">You will be returned to the login screen.</p>
+        <div class="modal-actions modal-actions-center">
+            <button type="button" id="adminLogoutNoBtn" class="btn-ghost">No</button>
+            <button type="button" id="adminLogoutYesBtn" class="btn-primary">Yes</button>
+        </div>
+    </div>
+</div>
+
+<script src="/js/admin.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    (function () {
+        const CURRENT_USER_KEY = "dd_current_user_v1";
+        const USERS_STORAGE_KEY = "dd_local_users_v1";
+        const STORE_PREFS_KEY = "dd_store_settings_v1";
+        const STORE_LOCATION_KEY = "dd_store_location_v1";
+
+        /* --- Logout Confirmation --- */
+        const logoutLink = document.getElementById("adminLogoutLink");
+        const logoutModal = document.getElementById("adminLogoutConfirmModal");
+        const logoutYesBtn = document.getElementById("adminLogoutYesBtn");
+        const logoutNoBtn = document.getElementById("adminLogoutNoBtn");
+
+        logoutLink?.addEventListener("click", e => {
+            e.preventDefault();
+            logoutModal?.classList.add("open");
+        });
+        logoutNoBtn?.addEventListener("click", () => logoutModal?.classList.remove("open"));
+        logoutModal?.addEventListener("click", e => {
+            if (e.target === logoutModal) logoutModal.classList.remove("open");
+        });
+        logoutYesBtn?.addEventListener("click", () => {
+            localStorage.removeItem(CURRENT_USER_KEY);
+            window.location.href = "/auth/login.html";
+        });
+
+        /* --- Helper for Feedback Status --- */
+        function setFeedback(el, msg, isError = false) {
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.toggle("error", isError);
+            el.classList.toggle("success", !isError);
+        }
+
+        /* --- Account Details --- */
+        function getCurrentUser() {
+            try {
+                return JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || "null") || {};
+            } catch (err) {
+                return {};
+            }
+        }
+
+        function getLocalUsers() {
+            try {
+                return JSON.parse(localStorage.getItem(USERS_STORAGE_KEY) || "[]");
+            } catch (err) {
+                return [];
+            }
+        }
+
+        const currentUser = getCurrentUser();
+        const headerNameEl = document.getElementById("adminHeaderName");
+        const fullNameInput = document.getElementById("adminFullNameInput");
+        const usernameInput = document.getElementById("adminUsernameInput");
+        const emailInput = document.getElementById("adminEmailInput");
+        const accountStatusEl = document.getElementById("accountStatusMsg");
+
+        if (fullNameInput) fullNameInput.value = currentUser.fullName || "Administrator";
+        if (usernameInput) usernameInput.value = currentUser.username || "admin";
+        if (emailInput) emailInput.value = currentUser.email || "";
+        if (headerNameEl && currentUser.fullName) {
+            headerNameEl.textContent = currentUser.fullName;
+        }
+
+        document.getElementById("adminAccountForm")?.addEventListener("submit", e => {
+            e.preventDefault();
+            const fullName = fullNameInput.value.trim();
+            const username = usernameInput.value.trim();
+            const email = emailInput.value.trim();
+
+            if (!fullName || !username) {
+                setFeedback(accountStatusEl, "Full name and username are required.", true);
+                return;
+            }
+
+            const prevUsername = currentUser.username;
+            const updatedUser = {
+                ...currentUser,
+                fullName,
+                username,
+                email,
+                role: currentUser.role || "ROLE_ADMIN"
+            };
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(updatedUser));
+
+            const users = getLocalUsers();
+            const idx = users.findIndex(u =>
+                (prevUsername && u.username?.toLowerCase() === prevUsername.toLowerCase()) ||
+                (currentUser.email && u.email?.toLowerCase() === currentUser.email.toLowerCase())
+            );
+            if (idx !== -1) {
+                users[idx] = { ...users[idx], fullName, username, email };
+                localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+            }
+
+            if (headerNameEl) headerNameEl.textContent = fullName;
+            setFeedback(accountStatusEl, "Account details updated.", false);
+        });
+
+        /* --- Change Password --- */
+        document.querySelectorAll(".pass-eye-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const target = document.getElementById(btn.dataset.target);
+                if (!target) return;
+                const isHidden = target.type === "password";
+                target.type = isHidden ? "text" : "password";
+                btn.textContent = isHidden ? "Hide" : "Show";
+            });
+        });
+
+        const passwordStatusEl = document.getElementById("passwordStatusMsg");
+        document.getElementById("changePasswordForm")?.addEventListener("submit", async e => {
+            e.preventDefault();
+            const currentPass = document.getElementById("currentPasswordInput").value;
+            const newPass = document.getElementById("newPasswordInput").value;
+            const confirmPass = document.getElementById("confirmPasswordInput").value;
+
+            if (newPass.length < 6) {
+                setFeedback(passwordStatusEl, "New password must be at least 6 characters.", true);
+                return;
+            }
+            if (newPass !== confirmPass) {
+                setFeedback(passwordStatusEl, "New password and confirmation do not match.", true);
+                return;
+            }
+
+            const sessionUser = getCurrentUser();
+            const users = getLocalUsers();
+            const userIdx = users.findIndex(u =>
+                (sessionUser.username && u.username?.toLowerCase() === sessionUser.username.toLowerCase()) ||
+                (sessionUser.email && u.email?.toLowerCase() === sessionUser.email.toLowerCase())
+            );
+
+            const storedPassword = (userIdx !== -1 ? users[userIdx].password : sessionUser.password) || "";
+            if (storedPassword && storedPassword !== currentPass) {
+                setFeedback(passwordStatusEl, "Current password is incorrect.", true);
+                return;
+            }
+
+            // Optional backend sync if API endpoint exists
+            try {
+                await fetch("/api/auth/change-password", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        username: sessionUser.username,
+                        currentPassword: currentPass,
+                        newPassword: newPass
+                    })
+                });
+            } catch (err) {}
+
+            if (userIdx !== -1) {
+                users[userIdx].password = newPass;
+                localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+            }
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({
+                ...sessionUser,
+                password: newPass
+            }));
+
+            e.target.reset();
+            setFeedback(passwordStatusEl, "Password updated successfully.", false);
+        });
+
+        /* --- Store & Delivery Preferences --- */
+        const DEFAULT_PREFS = {
+            baseDeliveryFee: 35,
+            perKmRate: 10,
+            maxDeliveryRadiusKm: 15,
+            maxBoxPieces: 21,
+            acceptingOrders: true,
+            enableDelivery: true,
+            enablePickup: true
+        };
+
+        function loadStorePrefs() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(STORE_PREFS_KEY) || "null");
+                return raw ? { ...DEFAULT_PREFS, ...raw } : { ...DEFAULT_PREFS };
+            } catch (err) {
+                return { ...DEFAULT_PREFS };
+            }
+        }
+
+        const prefs = loadStorePrefs();
+        const baseFeeInput = document.getElementById("baseDeliveryFeeInput");
+        const perKmInput = document.getElementById("perKmRateInput");
+        const maxDistInput = document.getElementById("maxDistanceInput");
+        const boxLimitInput = document.getElementById("boxLimitInput");
+        const acceptOrdersToggle = document.getElementById("acceptOrdersToggle");
+        const enableDeliveryToggle = document.getElementById("enableDeliveryToggle");
+        const enablePickupToggle = document.getElementById("enablePickupToggle");
+        const prefsStatusEl = document.getElementById("prefsStatusMsg");
+
+        if (baseFeeInput) baseFeeInput.value = String(prefs.baseDeliveryFee);
+        if (perKmInput) perKmInput.value = String(prefs.perKmRate);
+        if (maxDistInput) maxDistInput.value = String(prefs.maxDeliveryRadiusKm);
+        if (boxLimitInput) boxLimitInput.value = String(prefs.maxBoxPieces);
+        if (acceptOrdersToggle) acceptOrdersToggle.checked = Boolean(prefs.acceptingOrders);
+        if (enableDeliveryToggle) enableDeliveryToggle.checked = Boolean(prefs.enableDelivery);
+        if (enablePickupToggle) enablePickupToggle.checked = Boolean(prefs.enablePickup);
+
+        document.getElementById("storePrefsForm")?.addEventListener("submit", e => {
+            e.preventDefault();
+            if (!enableDeliveryToggle.checked && !enablePickupToggle.checked) {
+                setFeedback(prefsStatusEl, "Enable at least Delivery or Store Pickup.", true);
+                return;
+            }
+
+            const updatedPrefs = {
+                baseDeliveryFee: Math.max(0, Number(baseFeeInput.value || 0)),
+                perKmRate: Math.max(0, Number(perKmInput.value || 0)),
+                maxDeliveryRadiusKm: Math.max(1, Number(maxDistInput.value || 15)),
+                maxBoxPieces: Math.max(1, Number(boxLimitInput.value || 21)),
+                acceptingOrders: acceptOrdersToggle.checked,
+                enableDelivery: enableDeliveryToggle.checked,
+                enablePickup: enablePickupToggle.checked
+            };
+
+            localStorage.setItem(STORE_PREFS_KEY, JSON.stringify(updatedPrefs));
+            setFeedback(prefsStatusEl, "Store & delivery preferences saved.", false);
+        });
+
+        /* --- Store Location & Map --- */
+        const DEFAULT_STORE = {
+            name: "Doughnut Drop Store",
+            location: "",
+            lat: 13.1391,
+            lng: 123.7436
+        };
+
+        const nameInput = document.getElementById("storeNameInput");
+        const addressInput = document.getElementById("storeAddressInput");
+        const latInput = document.getElementById("storeLatInput");
+        const lngInput = document.getElementById("storeLngInput");
+        const locationForm = document.getElementById("storeLocationForm");
+        const locationStatusEl = document.getElementById("storeLocationStatus");
+
+        function loadSavedStore() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(STORE_LOCATION_KEY) || "null");
+                const lat = Number(raw?.lat);
+                const lng = Number(raw?.lng);
+                if (Number.isFinite(lat) && Number.isFinite(lng)) {
+                    return {
+                        name: (raw?.name || DEFAULT_STORE.name).trim() || DEFAULT_STORE.name,
+                        location: String(raw?.location || raw?.address || "").trim(),
+                        lat,
+                        lng
+                    };
+                }
+            } catch (err) {}
+            return { ...DEFAULT_STORE };
+        }
+
+        let currentStore = loadSavedStore();
+        if (nameInput) nameInput.value = currentStore.name;
+        if (addressInput) addressInput.value = currentStore.location;
+        if (latInput) latInput.value = String(currentStore.lat);
+        if (lngInput) lngInput.value = String(currentStore.lng);
+
+        let adminMap = null;
+        let storeMarker = null;
+
+        function placeStoreMarker(lat, lng, recenter = false) {
+            if (!adminMap) return;
+            if (!storeMarker) {
+                storeMarker = L.marker([lat, lng], { draggable: true }).addTo(adminMap);
+                storeMarker.bindPopup("🍩 Store Origin").openPopup();
+                storeMarker.on("dragend", e => {
+                    const pos = e.target.getLatLng();
+                    if (latInput) latInput.value = pos.lat.toFixed(6);
+                    if (lngInput) lngInput.value = pos.lng.toFixed(6);
+                    if (locationStatusEl) locationStatusEl.textContent = "Pin moved — click Save Store Pin to apply to checkout.";
+                });
+            } else {
+                storeMarker.setLatLng([lat, lng]);
+            }
+            if (recenter) {
+                adminMap.setView([lat, lng], 14);
+            }
+        }
+
+        if (typeof L !== "undefined" && document.getElementById("adminStoreMap")) {
+            adminMap = L.map("adminStoreMap").setView([currentStore.lat, currentStore.lng], 14);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                attribution: "&copy; OpenStreetMap contributors"
+            }).addTo(adminMap);
+
+            placeStoreMarker(currentStore.lat, currentStore.lng, false);
+
+            adminMap.on("click", e => {
+                if (latInput) latInput.value = e.latlng.lat.toFixed(6);
+                if (lngInput) lngInput.value = e.latlng.lng.toFixed(6);
+                placeStoreMarker(e.latlng.lat, e.latlng.lng, false);
+                if (locationStatusEl) locationStatusEl.textContent = "Map pin updated — click Save Store Pin to apply to checkout.";
+            });
+        }
+
+        function syncInputsToMap() {
+            const lat = Number((latInput?.value || "").trim());
+            const lng = Number((lngInput?.value || "").trim());
+            if (latInput?.value.trim() && lngInput?.value.trim() && Number.isFinite(lat) && Number.isFinite(lng)) {
+                placeStoreMarker(lat, lng, true);
+            }
+        }
+
+        latInput?.addEventListener("change", syncInputsToMap);
+        lngInput?.addEventListener("change", syncInputsToMap);
+
+        locationForm?.addEventListener("submit", e => {
+            e.preventDefault();
+            const name = (nameInput?.value || DEFAULT_STORE.name).trim() || DEFAULT_STORE.name;
+            const location = (addressInput?.value || "").trim();
+            const lat = Number((latInput?.value || "").trim());
+            const lng = Number((lngInput?.value || "").trim());
+
+            if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+                if (locationStatusEl) locationStatusEl.textContent = "Please enter valid Latitude (-90 to 90) and Longitude (-180 to 180).";
+                return;
+            }
+
+            currentStore = { name, location, lat, lng };
+            localStorage.setItem(STORE_LOCATION_KEY, JSON.stringify(currentStore));
+            placeStoreMarker(lat, lng, true);
+
+            const locText = location ? ` • ${location}` : "";
+            if (locationStatusEl) {
+                locationStatusEl.textContent = `Saved "${name}"${locText} (${lat.toFixed(5)}, ${lng.toFixed(5)}) for checkout delivery distance.`;
+            }
+        });
+    })();
+</script>
+</body>
+</html>

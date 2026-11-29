@@ -6,16 +6,18 @@
     <title>Doughnut Drop — Login &amp; Create Account</title>
     <link rel="stylesheet" href="/css/style.css" />
 </head>
-<body>
+<body class="login-page-body">
 <header class="topbar">
-    <span class="brand-link">🍩 DOUGHNUT DROP</span>
+    <a class="brand-link" href="/customer/menu.html">
+        <span>🍩 DOUGHNUT DROP</span>
+    </a>
 </header>
 
 <main class="login-section">
-    <div class="auth-wrapper">
+    <div class="auth-wrapper anim-enter anim-enter-delay-1">
         <div class="auth-card">
             <!-- Sign In Form -->
-            <form id="login" data-form="login">
+            <form id="login" data-form="login" class="auth-form-switch">
                 <h2 class="auth-title">Login</h2>
                 <p class="auth-subtitle">
                     Welcome back! Customers go straight to Menu to order; Staff &amp; Admin go to Dashboard.
@@ -68,7 +70,7 @@
             </form>
 
             <!-- Create Account Form -->
-            <form id="register" data-form="register" style="display:none;">
+            <form id="register" data-form="register" class="auth-form-switch" style="display:none;">
                 <h2 class="auth-title">Create Account</h2>
                 <p class="auth-subtitle">
                     Register a new account for Doughnut Drop.
@@ -167,6 +169,13 @@
             authStatus.textContent = message;
         }
 
+        function replayFormTransition(formEl) {
+            if (!formEl) return;
+            formEl.classList.remove("is-switching");
+            void formEl.offsetWidth;
+            formEl.classList.add("is-switching");
+        }
+
         function syncPasswordRequirement() {
             const isAdmin = regRoleSelect.value === "ROLE_ADMIN";
             regPasswordField.style.display = isAdmin ? "block" : "none";
@@ -174,6 +183,9 @@
             regPasswordInput.required = isAdmin;
             if (!isAdmin) {
                 regPasswordInput.value = "";
+            }
+            if (isAdmin && registerForm.style.display !== "none") {
+                replayFormTransition(regPasswordField);
             }
         }
 
@@ -183,6 +195,7 @@
             registerForm.style.display = isRegister ? "block" : "none";
             authStatus.textContent = "";
             syncPasswordRequirement();
+            replayFormTransition(isRegister ? registerForm : loginForm);
         }
 
         function getLocalUsers() {
@@ -264,6 +277,7 @@
             showMode("register");
         } else {
             syncPasswordRequirement();
+            replayFormTransition(loginForm);
         }
 
         loginForm.addEventListener("submit", async e => {
