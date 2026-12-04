@@ -166,6 +166,83 @@ public class orderService {
                 .toList();
     }
 
+    @Transactional
+    public orderResponseDTO updateOrder(Long id, orderRequestDTO req) {
+        customerOrder existingOrder = orderRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found: " + id));
+
+        // Restore previous stock before applying updated items
+        for (orderItem oldItem : existingOrder.getItems()) {
+            doughnutRepository.findById(oldItem.getDoughnutId()).ifPresent(doughnut -> {
+                doughnut.setStockQuantity(doughnut.getStockQuantity() + oldItem.getQuantity());
+                doughnutRepository.save(doughnut);
+            });
+        }
+
+        userAccount customer = findCustomer(req.customerId());
+        String fulfillment = normalizeFulfillment(req.fulfillmentType());
+        String payment = normalizePayment(req.paymentMethod());
+        String confirmedAddress = resolveDeliveryAddress(fulfillment, req.deliveryAddress(), customer);
+        Map<Long, Integer> mergedQuantities = mergeCartItems(req.items());
+
+        existingOrder.setCustomerId(customer.getId());
+        existingOrder.setCustomerName(customer.getFullName());
+        existingOrder.setMobileNumber(customer.getMobileNumber());
+        existingOrder.setFulfillmentType(fulfillment);
+        existingOrder.setDeliveryAddress(confirmedAddress);
+        existingOrder.setPaymentMethod(payment);
+        existingOrder.getItems().clear();
+
+        BigDecimal totalAmount = BigDecimal.ZERO;
+
+        for (Map.Entry<Long, Integer> entry : mergedQuantities.entrySet()) {
+            DoughnutItem doughnut = doughnutRepository.findById(entry.getKey())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Doughnut not found: " + entry.getKey()));
+
+            int qty = entry.getValue();
+            if (doughnut.getStockQuantity() < qty) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Insufficient stock for " + doughnut.getFlavorName() + " (available: " + doughnut.getStockQuantity() + ")"
+                );
+            }
+
+            doughnut.setStockQuantity(doughnut.getStockQuantity() - qty);
+            doughnutRepository.save(doughnut);
+
+            BigDecimal lineTotal = BOX_PRICE.multiply(BigDecimal.valueOf(qty));
+            totalAmount = totalAmount.add(lineTotal);
+
+            orderItem item = new orderItem(
+                    doughnut.getId(),
+                    doughnut.getFlavorName(),
+                    qty,
+                    BOX_PRICE,
+                    lineTotal
+            );
+            existingOrder.addItem(item);
+        }
+
+        existingOrder.setTotalAmount(totalAmount);
+        customerOrder updated = orderRepository.save(existingOrder);
+        return toDTO(updated);
+    }
+
+    @Transactional
+    public void deleteOrder(Long id) {
+        customerOrder existingOrder = orderRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found: " + id));
+
+        for (orderItem item : existingOrder.getItems()) {
+            doughnutRepository.findById(item.getDoughnutId()).ifPresent(doughnut -> {
+                doughnut.setStockQuantity(doughnut.getStockQuantity() + item.getQuantity());
+                doughnutRepository.save(doughnut);
+            });
+        }
+
+        orderRepository.delete(existingOrder);
+    }
+
     private userAccount findCustomer(Long customerId) {
         if (customerId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Customer ID is required");

@@ -15,9 +15,11 @@ import java.util.List;
 public class orderController {
 
     private final orderService service;
+
     public orderController(orderService service) {
         this.service = service;
     }
+
     @PostMapping("/preview")
     public orderResponseDTO previewOrder(@Valid @RequestBody orderRequestDTO req) {
         return service.previewOrder(req);
@@ -41,5 +43,16 @@ public class orderController {
     @GetMapping("/customer/{customerId}")
     public List<orderResponseDTO> getOrdersByCustomer(@PathVariable Long customerId) {
         return service.getOrdersByCustomer(customerId);
+    }
+
+    @PutMapping("/{id}")
+    public orderResponseDTO updateOrder(@PathVariable Long id, @Valid @RequestBody orderRequestDTO req) {
+        return service.updateOrder(id, req);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteOrder(@PathVariable Long id) {
+        service.deleteOrder(id);
+        return ResponseEntity.noContent().build();
     }
 }

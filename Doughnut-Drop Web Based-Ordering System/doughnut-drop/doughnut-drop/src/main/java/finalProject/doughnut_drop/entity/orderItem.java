@@ -1,4 +1,5 @@
 package finalProject.doughnut_drop.entity;
+
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 
@@ -32,13 +33,13 @@ public class orderItem {
     public orderItem() {}
 
     public orderItem(Long doughnutId, String flavorName, Integer quantity, BigDecimal unitPrice, BigDecimal lineTotal) {
+        this.doughnutId = doughnutId;
         this.flavorName = flavorName;
         this.quantity = quantity;
         this.unitPrice = unitPrice;
         this.lineTotal = lineTotal;
     }
 
-    // Mga getters at setters
     public Long getId() { return id; }
     public customerOrder getOrder() { return order; }
     public void setOrder(customerOrder order) { this.order = order; }

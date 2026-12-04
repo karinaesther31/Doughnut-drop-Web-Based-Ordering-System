@@ -40,14 +40,14 @@ public class userAccount {
     public userAccount() {}
 
     public userAccount(
-                        String fullName,
-                        String username,
-                        String email,
-                        String mobileNumber,
-                        String defaultDeliveryAddress,
-                        String defaultFulfillmentType,
-                        String defaultPaymentMethod,
-                        String role
+            String fullName,
+            String username,
+            String email,
+            String mobileNumber,
+            String defaultDeliveryAddress,
+            String defaultFulfillmentType,
+            String defaultPaymentMethod,
+            String role
     ) {
         this.fullName = fullName;
         this.username = username;
@@ -60,7 +60,6 @@ public class userAccount {
         this.role = role;
     }
 
-
     public Long getId() { return id; }
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
@@ -69,7 +68,7 @@ public class userAccount {
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
     public String getMobileNumber() { return mobileNumber; }
-    public void setMobileNumber(String mobileNumber) { this.mobileNumber = mobileNumber; } // Naayos: mobileNumber na ang naka-assign, hindi email
+    public void setMobileNumber(String mobileNumber) { this.mobileNumber = mobileNumber; }
     public String getDefaultDeliveryAddress() { return defaultDeliveryAddress; }
     public void setDefaultDeliveryAddress(String defaultDeliveryAddress) { this.defaultDeliveryAddress = defaultDeliveryAddress; }
     public String getDefaultFulfillmentType() { return defaultFulfillmentType; }
