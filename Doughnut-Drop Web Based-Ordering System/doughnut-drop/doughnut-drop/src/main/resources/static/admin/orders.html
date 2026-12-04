@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Doughnut Drop | Orders Management</title>
+    <title>Doughnut Drop | Order History</title>
     <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
@@ -31,15 +31,15 @@
     <main class="main-content">
         <header class="top-header">
             <div>
-                <h1>Orders Management</h1>
-                <p>View and manage customer orders.</p>
+                <h1>Order History</h1>
+                <p>Complete history of customer orders, preparation times, and outcomes.</p>
             </div>
 
             <div class="header-right-actions">
                 <a href="/admin/settings.html" class="btn-ghost settings-quick-btn">⚙️ Settings</a>
                 <div class="admin-profile">
                     <span>👤</span>
-                    <span>Administrator</span>
+                    <span id="adminDisplayName">Administrator</span>
                 </div>
             </div>
         </header>
@@ -48,29 +48,41 @@
             <div class="stat-card accent-card">
                 <h3>Total Orders</h3>
                 <p id="totalOrders">0</p>
-                <span class="stat-sub">All customer orders</span>
+                <span class="stat-sub">All recorded orders</span>
             </div>
             <div class="stat-card">
-                <h3>Pending Orders</h3>
+                <h3>Pending / Active</h3>
                 <p id="pendingOrders">0</p>
-                <span class="stat-sub">Waiting for processing</span>
+                <span class="stat-sub">In queue or preparing</span>
             </div>
             <div class="stat-card">
                 <h3>Completed Orders</h3>
                 <p id="completedOrders">0</p>
-                <span class="stat-sub">Successfully completed</span>
+                <span class="stat-sub">Successfully fulfilled</span>
             </div>
         </section>
 
-        <section class="table-container" aria-label="Customer Orders">
-            <h2>Customer Orders</h2>
+        <section class="table-container" aria-label="Order History Table">
+            <div class="history-filters">
+                <h2>Order History</h2>
+                <div class="history-filter-group">
+                    <button type="button" class="btn-ghost history-filter-btn active" data-filter="all">All</button>
+                    <button type="button" class="btn-ghost history-filter-btn" data-filter="active">Active</button>
+                    <button type="button" class="btn-ghost history-filter-btn" data-filter="completed">Completed</button>
+                    <button type="button" class="btn-ghost history-filter-btn" data-filter="cancelled">Cancelled</button>
+                    <input type="search" id="orderHistorySearch" class="history-search-input" placeholder="Search order ID, customer, box..." aria-label="Search order history">
+                </div>
+            </div>
+
             <div class="table-wrap">
                 <table>
                     <thead>
                     <tr>
                         <th>Order ID</th>
                         <th>Customer</th>
+                        <th>Box / Items</th>
                         <th>Order Date</th>
+                        <th>Prep Time</th>
                         <th>Total Amount</th>
                         <th>Payment</th>
                         <th>Status</th>
@@ -79,13 +91,14 @@
                     </thead>
                     <tbody id="adminOrderTable">
                     <tr>
-                        <td colspan="7">No orders available.</td>
+                        <td colspan="9">No order history available.</td>
                     </tr>
                     </tbody>
                 </table>
             </div>
         </section>
 
+        <!-- Order Details Modal -->
         <div id="orderDetailsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="orderDetailsTitle">
             <div class="modal-content">
                 <h2 id="orderDetailsTitle">Order Details</h2>
@@ -96,6 +109,8 @@
                         <p>Order ID: <span id="detailOrderId"></span></p>
                         <p>Order Date: <span id="detailOrderDate"></span></p>
                         <p>Order Status: <span id="detailOrderStatus"></span></p>
+                        <p>Preparation Time: <span id="detailPrepTime"></span></p>
+                        <p>Fulfillment &amp; Location: <span id="detailFulfillmentLocation"></span></p>
                     </div>
 
                     <div class="customer-info">
@@ -105,16 +120,15 @@
                     </div>
 
                     <div class="order-items">
-                        <h3>Selected Flavors</h3>
+                        <h3>Selected Flavors / Box</h3>
                         <table>
                             <thead>
                             <tr>
-                                <th>Flavor</th>
+                                <th>Item / Flavor</th>
                                 <th>Quantity</th>
                             </tr>
                             </thead>
-                            <tbody id="detailFlavorTable">
-                            </tbody>
+                            <tbody id="detailFlavorTable"></tbody>
                         </table>
                         <p>Total Pieces: <span id="detailTotalPieces">0</span>/21</p>
                     </div>
@@ -151,6 +165,19 @@
 <script>
     (function () {
         const CURRENT_USER_KEY = "dd_current_user_v1";
+        const ORDER_KEYS = ["dd_orders_v1", "dd_customer_orders_v1", "orders"];
+
+        let activeFilter = "all";
+        let currentOrders = [];
+
+        try {
+            const user = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || "null");
+            const nameEl = document.getElementById("adminDisplayName");
+            if (nameEl && user && (user.fullName || user.fullname || user.username)) {
+                nameEl.textContent = user.fullName || user.fullname || user.username;
+            }
+        } catch (err) {}
+
         const logoutLink = document.getElementById("adminLogoutLink");
         const logoutModal = document.getElementById("adminLogoutConfirmModal");
         const logoutYesBtn = document.getElementById("adminLogoutYesBtn");
@@ -160,21 +187,244 @@
             e.preventDefault();
             logoutModal?.classList.add("open");
         });
-
         logoutNoBtn?.addEventListener("click", () => {
             logoutModal?.classList.remove("open");
         });
-
         logoutModal?.addEventListener("click", e => {
-            if (e.target === logoutModal) {
-                logoutModal.classList.remove("open");
-            }
+            if (e.target === logoutModal) logoutModal.classList.remove("open");
         });
-
         logoutYesBtn?.addEventListener("click", () => {
             localStorage.removeItem(CURRENT_USER_KEY);
             window.location.href = "/auth/login.html";
         });
+
+        const detailsModal = document.getElementById("orderDetailsModal");
+        document.getElementById("closeOrderDetailsBtn")?.addEventListener("click", () => {
+            detailsModal?.classList.remove("open");
+            if (detailsModal) detailsModal.style.display = "none";
+        });
+        detailsModal?.addEventListener("click", e => {
+            if (e.target === detailsModal) {
+                detailsModal.classList.remove("open");
+                detailsModal.style.display = "none";
+            }
+        });
+
+        function readOrdersFromStorage() {
+            const merged = [];
+            const seen = new Set();
+            ORDER_KEYS.forEach(key => {
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(key) || "null");
+                    const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.orders) ? parsed.orders : []);
+                    list.forEach((order, idx) => {
+                        if (!order || typeof order !== "object") return;
+                        const id = String(order.id ?? order.orderId ?? order.code ?? `ORD-${idx + 1}`);
+                        if (!seen.has(id)) {
+                            seen.add(id);
+                            merged.push({ ...order, id });
+                        }
+                    });
+                } catch (err) {}
+            });
+            return merged;
+        }
+
+        function getOrderStatus(order) {
+            return String(order.status ?? order.orderStatus ?? order.state ?? "Pending Confirmation").trim();
+        }
+
+        function isCompletedStatus(status) {
+            const s = status.toLowerCase();
+            return s.includes("complet") || s.includes("deliver") || s.includes("picked up") || s.includes("done");
+        }
+
+        function isCancelledStatus(status) {
+            const s = status.toLowerCase();
+            return s.includes("cancel") || s.includes("reject");
+        }
+
+        function getCustomerName(order) {
+            return (
+                order.customerName ||
+                order.fullName ||
+                order.customer?.fullName ||
+                order.customer?.name ||
+                order.user?.fullName ||
+                order.user?.username ||
+                order.username ||
+                "Customer"
+            );
+        }
+
+        function getBoxSummary(order) {
+            if (Array.isArray(order.items) && order.items.length) {
+                return order.items
+                    .map(it => `${it.name || it.productName || "Box"} ×${Number(it.qty ?? it.quantity ?? 1)}`)
+                    .join(", ");
+            }
+            const name = order.boxName || order.productName || order.name || "Doughnut Box";
+            const qty = Number(order.qty ?? 1);
+            return `${name} ×${qty}`;
+        }
+
+        function formatDate(iso) {
+            if (!iso) return "—";
+            const dt = new Date(iso);
+            if (Number.isNaN(dt.getTime())) return String(iso);
+            return dt.toLocaleString("en-PH", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+                hour: "numeric",
+                minute: "2-digit"
+            });
+        }
+
+        function getOrderTotal(order) {
+            const sub = Number(order.subtotal ?? 0);
+            const ship = Number(order.shippingFee ?? 0);
+            return Number(order.total ?? (sub + ship) ?? 0);
+        }
+
+        function openDetailsModal(order) {
+            if (!detailsModal || !order) return;
+            const status = getOrderStatus(order);
+            const prepMins = Number(order.prepTimeMinutes || 0);
+
+            document.getElementById("detailOrderId").textContent = order.id || "—";
+            document.getElementById("detailOrderDate").textContent = formatDate(order.createdAt);
+            document.getElementById("detailOrderStatus").textContent = status;
+            document.getElementById("detailPrepTime").textContent = prepMins > 0 ? `${prepMins} min(s)` : "Not set";
+            document.getElementById("detailFulfillmentLocation").textContent =
+                `${order.fulfillment || "Delivery"} — ${order.address || "—"}`;
+            document.getElementById("detailCostumerName").textContent = getCustomerName(order);
+            document.getElementById("detailContactNumber").textContent =
+                order.contactNumber || order.phone || order.customerPhone || "—";
+
+            const flavorBody = document.getElementById("detailFlavorTable");
+            const totalPiecesEl = document.getElementById("detailTotalPieces");
+            const flavors = Array.isArray(order.flavors) ? order.flavors : [];
+
+            if (flavorBody) {
+                if (flavors.length) {
+                    flavorBody.innerHTML = flavors.map(f =>
+                        `<tr><td>${String(f.name || "")}</td><td>${Number(f.qty || 0)}</td></tr>`
+                    ).join("");
+                } else {
+                    flavorBody.innerHTML = `<tr><td>${getBoxSummary(order)}</td><td>${Number(order.qty || 1)}</td></tr>`;
+                }
+            }
+            if (totalPiecesEl) {
+                const pcs = flavors.reduce((sum, f) => sum + Number(f.qty || 0), 0);
+                totalPiecesEl.textContent = String(pcs);
+            }
+
+            const total = getOrderTotal(order);
+            document.getElementById("detailPaymentMethod").textContent = order.paymentMethod || "Cash";
+            document.getElementById("detailPaymentStatus").textContent =
+                isCancelledStatus(status) ? "Cancelled" : (isCompletedStatus(status) ? "Paid / Settled" : "Pending");
+            document.getElementById("detailTotalAmount").textContent = `₱${total.toFixed(2)}`;
+
+            detailsModal.classList.add("open");
+            detailsModal.style.display = "flex";
+        }
+
+        function renderHistory() {
+            currentOrders = readOrdersFromStorage();
+
+            const totalEl = document.getElementById("totalOrders");
+            const pendingEl = document.getElementById("pendingOrders");
+            const completedEl = document.getElementById("completedOrders");
+            const tbody = document.getElementById("adminOrderTable");
+
+            const pendingCount = currentOrders.filter(o => {
+                const st = getOrderStatus(o);
+                return !isCompletedStatus(st) && !isCancelledStatus(st);
+            }).length;
+
+            const completedCount = currentOrders.filter(o => isCompletedStatus(getOrderStatus(o))).length;
+
+            if (totalEl) totalEl.textContent = String(currentOrders.length);
+            if (pendingEl) pendingEl.textContent = String(pendingCount);
+            if (completedEl) completedEl.textContent = String(completedCount);
+
+            if (!tbody) return;
+
+            const searchQuery = (document.getElementById("orderHistorySearch")?.value || "").trim().toLowerCase();
+
+            const filtered = currentOrders.filter(order => {
+                const st = getOrderStatus(order);
+                const completed = isCompletedStatus(st);
+                const cancelled = isCancelledStatus(st);
+                const active = !completed && !cancelled;
+
+                if (activeFilter === "active" && !active) return false;
+                if (activeFilter === "completed" && !completed) return false;
+                if (activeFilter === "cancelled" && !cancelled) return false;
+
+                if (!searchQuery) return true;
+                const haystack = `${order.id} ${getCustomerName(order)} ${getBoxSummary(order)} ${st}`.toLowerCase();
+                return haystack.includes(searchQuery);
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="9">No matching orders in history.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((order, idx) => {
+                const status = getOrderStatus(order);
+                const prepMins = Number(order.prepTimeMinutes || 0);
+                const total = getOrderTotal(order);
+                const pillClass = isCompletedStatus(status) ? "status-completed" : "status-pending";
+
+                return `
+                    <tr data-idx="${idx}">
+                        <td class="h-id"></td>
+                        <td class="h-cust"></td>
+                        <td class="h-box"></td>
+                        <td>${formatDate(order.createdAt)}</td>
+                        <td>${prepMins > 0 ? `${prepMins} min` : "—"}</td>
+                        <td>₱${total.toFixed(2)}</td>
+                        <td class="h-pay"></td>
+                        <td><span class="status-pill ${pillClass} h-status"></span></td>
+                        <td><button type="button" class="btn-view-order">View</button></td>
+                    </tr>
+                `;
+            }).join("");
+
+            const rows = tbody.querySelectorAll("tr");
+            filtered.forEach((order, idx) => {
+                rows[idx].querySelector(".h-id").textContent = order.id;
+                rows[idx].querySelector(".h-cust").textContent = getCustomerName(order);
+                rows[idx].querySelector(".h-box").textContent = getBoxSummary(order);
+                rows[idx].querySelector(".h-pay").textContent = order.paymentMethod || "Cash";
+                rows[idx].querySelector(".h-status").textContent = getOrderStatus(order);
+                rows[idx].querySelector(".btn-view-order")?.addEventListener("click", () => openDetailsModal(order));
+            });
+        }
+
+        document.querySelectorAll(".history-filter-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".history-filter-btn").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                activeFilter = btn.dataset.filter || "all";
+                renderHistory();
+            });
+        });
+
+        document.getElementById("orderHistorySearch")?.addEventListener("input", renderHistory);
+
+        window.addEventListener("storage", e => {
+            if (!e.key || ORDER_KEYS.includes(e.key) || e.key === CURRENT_USER_KEY) {
+                renderHistory();
+            }
+        });
+        window.addEventListener("focus", renderHistory);
+        setInterval(renderHistory, 3000);
+
+        renderHistory();
     })();
 </script>
 </body>

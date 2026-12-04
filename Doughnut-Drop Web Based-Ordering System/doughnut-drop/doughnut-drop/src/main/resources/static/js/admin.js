@@ -87,7 +87,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function syncBackendCreate(item) {
         try {
-            await fetch(API_BASE, {
+            const res = await fetch(API_BASE, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -96,13 +96,20 @@ document.addEventListener("DOMContentLoaded", function () {
                     stockQuantity: item.stock
                 })
             });
+            if (res.ok) {
+                const data = await res.json().catch(() => null);
+                if (data && data.id != null) {
+                    item.backendId = data.id;
+                }
+            }
         } catch (err) {
             // Local storage sync still works if offline or DTO differs
         }
     }
 
-    async function syncBackendDelete(id) {
-        const numericId = Number(id);
+    async function syncBackendDelete(item) {
+        const targetId = item?.backendId ?? item?.id;
+        const numericId = Number(targetId);
         if (!Number.isInteger(numericId) || numericId <= 0) return;
         try {
             await fetch(`${API_BASE}/${numericId}`, { method: "DELETE" });
@@ -111,8 +118,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function resetImagePreview() {
         if (!imagePreview) return;
-        imagePreview.src = "";
+        imagePreview.removeAttribute("src");
         imagePreview.style.display = "none";
+    }
+
+    function getUploadedImageDataUrl() {
+        if (!imagePreview || imagePreview.style.display === "none") return "";
+        const src = imagePreview.getAttribute("src") || "";
+        return src.startsWith("data:image/") ? src : "";
     }
 
     function renderProductsTable() {
@@ -161,8 +174,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function filterProducts() {
         if (!productTable) return;
-        const searchValue = (productSearch?.value || "").toLowerCase();
-        const selectedCategory = (categoryFilter?.value || "").toLowerCase();
+        const searchValue = (productSearch?.value || "").trim().toLowerCase();
+        const selectedCategory = (categoryFilter?.value || "").trim().toLowerCase();
 
         productTable.querySelectorAll("tr").forEach(row => {
             if (row.cells.length < 4) return;
@@ -206,7 +219,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             const reader = new FileReader();
             reader.onload = () => {
-                imagePreview.src = String(reader.result || "");
+                imagePreview.setAttribute("src", String(reader.result || ""));
                 imagePreview.style.display = "block";
             };
             reader.readAsDataURL(file);
@@ -222,9 +235,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const price = Number(document.getElementById("productPrice")?.value || 0);
             const stock = Math.max(0, Number(productStock?.value || 0));
             const status = stock > 0 ? "In Stock" : "Sold Out Today";
-            const imgSrc = (imagePreview && imagePreview.style.display !== "none" && imagePreview.src)
-                ? imagePreview.src
-                : "";
+            const uploadedImg = getUploadedImageDataUrl();
 
             if (!name) return;
 
@@ -238,7 +249,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         price,
                         stock,
                         status,
-                        image: imgSrc || products[idx].image || ""
+                        image: uploadedImg || products[idx].image || ""
                     };
                 }
             } else {
@@ -255,10 +266,10 @@ document.addEventListener("DOMContentLoaded", function () {
                     price,
                     stock,
                     status,
-                    image: imgSrc
+                    image: uploadedImg
                 };
-                products.push(newItem);
                 await syncBackendCreate(newItem);
+                products.push(newItem);
             }
 
             saveProducts();
@@ -294,7 +305,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (productStock) productStock.value = Number(item.stock || 0);
 
                 if (item.image && imagePreview) {
-                    imagePreview.src = item.image;
+                    imagePreview.setAttribute("src", item.image);
                     imagePreview.style.display = "block";
                 } else {
                     resetImagePreview();
@@ -306,10 +317,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (event.target.classList.contains("delete-product")) {
                 if (confirm("Are you sure you want to delete this product?")) {
-                    const removedId = item.id;
-                    products.splice(idx, 1);
+                    const [removedItem] = products.splice(idx, 1);
                     saveProducts();
-                    await syncBackendDelete(removedId);
+                    await syncBackendDelete(removedItem);
                     renderProductsTable();
                 }
             }
@@ -352,6 +362,11 @@ document.addEventListener("DOMContentLoaded", function () {
             const name = flavorName.value.trim();
             if (!name) {
                 alert("Please enter your flavor.");
+                return;
+            }
+            const exists = flavors.some(f => f.toLowerCase() === name.toLowerCase());
+            if (exists) {
+                alert("That flavor already exists.");
                 return;
             }
             flavors.push(name);

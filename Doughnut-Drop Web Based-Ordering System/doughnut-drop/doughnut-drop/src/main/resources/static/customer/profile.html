@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Doughnut Drop - Profile</title>
     <link rel="stylesheet" href="/css/style.css">
-
 </head>
 <body class="customer-body">
 
@@ -172,10 +171,10 @@
             const sources = [userObj, matchedAccount];
 
             const savedAddress = localStorage.getItem(DEFAULT_ADDRESS_KEY) || "";
-            const fullName = pickFirstNonEmpty(sources, ["fullName", "name", "displayName"]);
+            const fullName = pickFirstNonEmpty(sources, ["fullName", "fullname", "name", "displayName"]);
             const username = pickFirstNonEmpty(sources, ["username", "userName"]) || "Customer01";
             const phone = pickFirstNonEmpty(sources, ["phone", "phoneNumber", "contactNumber", "mobile", "mobileNumber"]);
-            const defaultAddress = pickFirstNonEmpty(sources, ["defaultAddress", "deliveryAddress", "address"]) || String(savedAddress).trim();
+            const defaultAddress = pickFirstNonEmpty(sources, ["defaultAddress", "deliveryAddress", "defaultDeliveryAddress", "address"]) || String(savedAddress).trim();
             const avatar = pickFirstNonEmpty(sources, ["avatar", "profilePicture", "photo", "photoUrl"]);
 
             const rawChangedAt = userObj.usernameChangedAt ?? matchedAccount?.usernameChangedAt ?? null;
@@ -368,11 +367,13 @@
 
             const updatedFields = {
                 fullName: newFullName,
+                fullname: newFullName,
                 name: newFullName,
                 username: nextUsername,
                 phone: newPhone,
                 phoneNumber: newPhone,
                 defaultAddress: newAddress,
+                defaultDeliveryAddress: newAddress,
                 address: newAddress,
                 avatar: draftAvatar,
                 usernameChangedAt: nextChangedAt

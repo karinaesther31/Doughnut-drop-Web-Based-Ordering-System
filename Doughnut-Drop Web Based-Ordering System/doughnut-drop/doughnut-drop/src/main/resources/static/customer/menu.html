@@ -213,8 +213,9 @@
             try {
                 const currentUser = getCurrentUser();
                 const greetingEl = document.getElementById("customerGreeting");
-                if (greetingEl && currentUser && (currentUser.fullName || currentUser.username)) {
-                    greetingEl.textContent = "Hey, " + (currentUser.fullName || currentUser.username);
+                const displayName = currentUser?.fullName || currentUser?.fullname || currentUser?.username;
+                if (greetingEl && displayName) {
+                    greetingEl.textContent = "Hey, " + displayName;
                 }
             } catch (err) {}
         }
@@ -297,6 +298,17 @@
             } catch (err) {
                 return ["Chocolate", "White Chocolate", "Ube", "Strawberry", "Matcha"];
             }
+        }
+
+        function isSafeImageSrc(src) {
+            if (!src || typeof src !== "string") return false;
+            const trimmed = src.trim();
+            return (
+                trimmed.startsWith("https://") ||
+                trimmed.startsWith("http://") ||
+                trimmed.startsWith("/") ||
+                trimmed.startsWith("data:image/")
+            );
         }
 
         function isAssortedBox(item) {
@@ -422,7 +434,7 @@
                 flavorLimitMsg.textContent = "";
             }
 
-            flavorRowsContainer.innerHTML = availableFlavors.map(f => `
+            flavorRowsContainer.innerHTML = availableFlavors.map(() => `
                 <div class="flavor-row" data-flavor="">
                     <span class="flavor-row-name"></span>
                     <div class="qty-controls">
@@ -561,6 +573,7 @@
             if (!grid) return;
 
             const products = getSyncedProducts();
+            const syncedFlavorsText = getSyncedFlavors().join(" ").toLowerCase();
             renderCategories(products);
             syncGreeting();
 
@@ -584,14 +597,11 @@
                 card.style.animationDelay = `${Math.min(idx, 5) * 45}ms`;
                 card.dataset.category = category.toLowerCase();
                 card.dataset.name = (item.name || "").toLowerCase();
-
-                const thumbHtml = item.image
-                    ? `<img src="${item.image}" alt="Doughnut Box">`
-                    : "🍩";
+                card.dataset.flavors = canPickFlavors ? syncedFlavorsText : "";
 
                 card.innerHTML = `
                     <div>
-                        <div class="dish-thumb">${thumbHtml}</div>
+                        <div class="dish-thumb">🍩</div>
                         <span class="dish-cat"></span>
                         <h3></h3>
                         <p>${canPickFlavors ? "Pick your flavors (up to 21 doughnuts per box)." : "Freshly glazed box prepared daily."}</p>
@@ -607,6 +617,18 @@
                         </div>
                     </div>
                 `;
+
+                const thumbEl = card.querySelector(".dish-thumb");
+                if (thumbEl && isSafeImageSrc(item.image)) {
+                    const img = document.createElement("img");
+                    img.src = item.image.trim();
+                    img.alt = item.name || "Doughnut Box";
+                    img.onerror = () => {
+                        thumbEl.textContent = "🍩";
+                    };
+                    thumbEl.textContent = "";
+                    thumbEl.appendChild(img);
+                }
 
                 card.querySelector(".dish-cat").textContent = category;
                 card.querySelector("h3").textContent = item.name || "Doughnut Box";
@@ -645,7 +667,11 @@
 
             cards.forEach(card => {
                 const matchCat = activeCat === "all" || card.dataset.category === activeCat;
-                const matchQuery = !query || (card.dataset.name || "").includes(query);
+                const matchQuery =
+                    !query ||
+                    (card.dataset.name || "").includes(query) ||
+                    (card.dataset.category || "").includes(query) ||
+                    (card.dataset.flavors || "").includes(query);
                 card.style.display = matchCat && matchQuery ? "" : "none";
             });
         }
@@ -702,9 +728,11 @@
 
         window.addEventListener("storage", e => {
             const userToken = resolveUserToken(getCurrentUser()) || "guest";
+            if (e.key === PRODUCTS_STORAGE_KEY || e.key === FLAVORS_STORAGE_KEY) {
+                renderMenuCards();
+                return;
+            }
             if (
-                e.key === PRODUCTS_STORAGE_KEY ||
-                e.key === FLAVORS_STORAGE_KEY ||
                 e.key === SELECTED_BOX_KEY ||
                 e.key === FLAVOR_SELECTION_KEY ||
                 e.key === CURRENT_USER_KEY ||
@@ -718,8 +746,7 @@
 
         window.addEventListener("pageshow", () => {
             syncGreeting();
-            cart = loadSavedCart();
-            renderOrderSummary();
+            renderMenuCards();
         });
 
         renderMenuCards();
