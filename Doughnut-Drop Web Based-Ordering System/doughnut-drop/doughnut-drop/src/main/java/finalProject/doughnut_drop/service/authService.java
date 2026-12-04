@@ -46,8 +46,8 @@ public class authService {
         account.setEmail(cleanEmail);
         account.setMobileNumber(req.mobileNumber().trim());
         account.setDefaultDeliveryAddress(defaultAddress);
-        account.setDefaultFulfillmentType("DELIVERY");
-        account.setDefaultPaymentMethod("CASH");
+        account.setDefaultFulfillmentType(fulfillment);
+        account.setDefaultPaymentMethod(payment);
         account.setRole("ROLE_USER");
         account.setPassword(null);
 
