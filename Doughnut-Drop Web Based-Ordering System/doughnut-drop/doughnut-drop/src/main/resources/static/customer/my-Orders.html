@@ -169,10 +169,6 @@
             }
         }
 
-        function saveOrders(orders) {
-            localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
-        }
-
         function formatOrderDate(isoStr) {
             if (!isoStr) return "Just now";
             const dt = new Date(isoStr);
@@ -268,7 +264,6 @@
                 const isCancelled = statusStr.toLowerCase().includes("cancel") || statusStr.toLowerCase().includes("reject");
                 const completed = isCompletedStatus(statusStr);
                 const activeIdx = resolveActiveStepIndex(statusStr, steps);
-                const isAtEnd = activeIdx >= steps.length - 1 || isCancelled || completed;
 
                 const subtotal = Number(order.subtotal ?? order.total ?? 0);
                 const shippingFee = Number(order.shippingFee ?? 0);
@@ -283,9 +278,6 @@
                         : (!isCancelled && sIdx === activeIdx ? "current" : "");
                     return `<div class="mini-step ${cls}">${st}</div>`;
                 }).join("");
-
-                const badgeText = completed ? `✓ ${statusStr}` : statusStr;
-                const actionBtnText = isCancelled ? "Cancelled" : (completed ? `✓ ${statusStr}` : "Next Status");
 
                 return `
                     <article class="glass-panel order-card anim-enter" style="animation-delay: ${Math.min(idx, 5) * 55 + 90}ms;" data-index="${idx}">
@@ -327,11 +319,6 @@
                                 Subtotal ₱${subtotal.toFixed(2)} + Shipping ₱${shippingFee.toFixed(2)} &rarr;
                                 <strong>₱${total.toFixed(2)}</strong>
                             </div>
-                            <div class="top-actions">
-                                <button type="button" class="btn-primary advance-order-btn" data-index="${idx}" ${isAtEnd ? "disabled" : ""}>
-                                    ${actionBtnText}
-                                </button>
-                            </div>
                         </div>
                     </article>
                 `;
@@ -353,31 +340,6 @@
                 card.querySelector(".order-loc-val").textContent = `${order.address || "—"} • ${order.paymentMethod || "Cash"}`;
             });
         }
-
-        document.getElementById("ordersContainer")?.addEventListener("click", e => {
-            const btn = e.target.closest(".advance-order-btn");
-            if (!btn) return;
-            const idx = Number(btn.dataset.index);
-            const orders = loadOrders();
-            const order = orders[idx];
-            if (!order) return;
-
-            const st = String(order.status || "").toLowerCase();
-            if (st.includes("cancel") || st.includes("reject") || isCompletedStatus(st)) return;
-
-            const steps = getStepsForFulfillment(order.fulfillment || "Delivery");
-            const currentIdx = resolveActiveStepIndex(order.status || steps[0], steps);
-
-            if (currentIdx < steps.length - 1) {
-                const nextStepLabel = steps[currentIdx + 1];
-                order.status = nextStepLabel.replace(/^✓\s*/, "");
-                if (order.status.toLowerCase().includes("ready for pick up") || order.status.toLowerCase().includes("out for delivery")) {
-                    order.prepTimeMinutes = 0;
-                }
-                saveOrders(orders);
-                renderOrders();
-            }
-        });
 
         document.getElementById("clearOrdersBtn")?.addEventListener("click", () => {
             const orders = loadOrders();
