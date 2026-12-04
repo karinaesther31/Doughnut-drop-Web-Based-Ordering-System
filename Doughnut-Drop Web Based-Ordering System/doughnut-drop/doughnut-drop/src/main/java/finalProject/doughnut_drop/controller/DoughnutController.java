@@ -25,7 +25,6 @@ public class DoughnutController {
     public List<DoughnutResponseDTO> list(@RequestParam(required = false) String glaze) {
         return service.getAll(glaze);
     }
-
     @GetMapping("/{id}")
     public DoughnutResponseDTO get(@PathVariable Long id) {
         return service.getById(id);
