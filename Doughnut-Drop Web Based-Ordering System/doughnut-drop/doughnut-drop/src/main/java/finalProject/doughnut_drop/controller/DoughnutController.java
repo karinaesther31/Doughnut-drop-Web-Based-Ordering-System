@@ -6,6 +6,7 @@ import finalProject.doughnut_drop.service.DoughnutService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,6 +26,7 @@ public class DoughnutController {
     public List<DoughnutResponseDTO> list(@RequestParam(required = false) String glaze) {
         return service.getAll(glaze);
     }
+
     @GetMapping("/{id}")
     public DoughnutResponseDTO get(@PathVariable Long id) {
         return service.getById(id);
@@ -41,6 +43,7 @@ public class DoughnutController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
