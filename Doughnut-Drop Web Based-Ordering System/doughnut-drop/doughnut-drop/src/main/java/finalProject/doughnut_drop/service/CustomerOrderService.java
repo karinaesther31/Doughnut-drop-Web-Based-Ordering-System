@@ -2,8 +2,10 @@ package finalProject.doughnut_drop.service;
 
 import finalProject.doughnut_drop.entity.*;
 import finalProject.doughnut_drop.repository.*;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -33,7 +35,7 @@ public class CustomerOrderService {
     public Product getProductDetails(Long productId) {
         return productRepository.findById(productId)
                 .filter(Product::isActive)
-                .orElseThrow(() -> new RuntimeException("Donut not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Donut not found"));
     }
 
     // 3. ADD DONUT TO CART
@@ -44,13 +46,13 @@ public class CustomerOrderService {
             int quantity) {
 
         if (quantity <= 0) {
-            throw new RuntimeException("Quantity must be greater than zero");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be greater than zero");
         }
 
         Product product = getProductDetails(productId);
 
         if (product.getStock() < quantity) {
-            throw new RuntimeException("Not enough stock available");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Not enough stock available");
         }
 
         CartItem cartItem = cartRepository
@@ -62,7 +64,7 @@ public class CustomerOrderService {
                 : cartItem.getQuantity() + quantity;
 
         if (newQuantity > product.getStock()) {
-            throw new RuntimeException("Requested stock exceeded");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Requested stock exceeded");
         }
 
         cartItem.setCustomerId(customerId);
@@ -84,15 +86,15 @@ public class CustomerOrderService {
             int quantity) {
 
         if (quantity <= 0) {
-            throw new RuntimeException("Quantity must be greater than zero");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be greater than zero");
         }
 
         CartItem item = cartRepository.findById(cartItemId)
                 .filter(cart -> cart.getCustomerId().equals(customerId))
-                .orElseThrow(() -> new RuntimeException("CartItem not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
 
         if (quantity > item.getProduct().getStock()) {
-            throw new RuntimeException("Not enough stock available");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Not enough stock available");
         }
 
         item.setQuantity(quantity);
@@ -106,7 +108,7 @@ public class CustomerOrderService {
 
         CartItem item = cartRepository.findById(cartItemId)
                 .filter(cart -> cart.getCustomerId().equals(customerId))
-                .orElseThrow(() -> new RuntimeException("Cart Item not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
 
         cartRepository.delete(item);
     }
@@ -149,7 +151,7 @@ public class CustomerOrderService {
         List<CartItem> cartItems = cartRepository.findByCustomerId(customerId);
 
         if (cartItems.isEmpty()) {
-            throw new RuntimeException("Your cart is empty");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your cart is empty");
         }
 
         customerOrder order = new customerOrder();
@@ -166,10 +168,10 @@ public class CustomerOrderService {
 
         for (CartItem cart : cartItems) {
             Product product = productRepository.findById(cart.getProduct().getId())
-                    .orElseThrow(() -> new RuntimeException("Product not found"));
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
 
             if (!product.isActive() || product.getStock() < cart.getQuantity()) {
-                throw new RuntimeException("Insufficient stock for " + product.getName());
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insufficient stock for " + product.getName());
             }
 
             BigDecimal unitPrice = BigDecimal.valueOf(product.getPrice());
@@ -185,7 +187,6 @@ public class CustomerOrderService {
             order.addItem(item);
             total = total.add(lineTotal);
 
-            // Reduce available stock
             product.setStock(product.getStock() - cart.getQuantity());
             productRepository.save(product);
         }

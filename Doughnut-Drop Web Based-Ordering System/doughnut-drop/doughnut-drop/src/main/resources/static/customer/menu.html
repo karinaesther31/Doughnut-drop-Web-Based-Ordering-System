@@ -106,6 +106,17 @@
     </div>
 </div>
 
+<!-- No Item Selected Modal -->
+<div id="noItemModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="noItemModalTitle">
+    <div class="modal-card confirm-modal-card">
+        <h2 id="noItemModalTitle">no item selected</h2>
+        <p>Please select an item before proceeding to checkout.</p>
+        <div class="confirm-actions">
+            <button type="button" id="noItemOkBtn" class="btn-primary">OK</button>
+        </div>
+    </div>
+</div>
+
 <!-- Logout Confirmation Modal -->
 <div id="logoutConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle">
     <div class="modal-card confirm-modal-card">
@@ -240,6 +251,15 @@
                 localStorage.removeItem(SELECTED_BOX_KEY);
             }
         }
+
+        const noItemModal = document.getElementById("noItemModal");
+        const noItemOkBtn = document.getElementById("noItemOkBtn");
+        noItemOkBtn?.addEventListener("click", () => {
+            noItemModal?.classList.remove("open");
+        });
+        noItemModal?.addEventListener("click", e => {
+            if (e.target === noItemModal) noItemModal.classList.remove("open");
+        });
 
         const logoutLink = document.getElementById("customerLogoutLink");
         const logoutModal = document.getElementById("logoutConfirmModal");
@@ -698,18 +718,8 @@
         document.getElementById("proceedCheckoutBtn").addEventListener("click", () => {
             saveCart();
             if (!cart.length) {
-                const firstAvailable = getSyncedProducts().find(p => !isItemSoldOut(p));
-                if (!firstAvailable) {
-                    alert("All items are Sold Out Today.");
-                    return;
-                }
-                cart = [{
-                    name: firstAvailable.name,
-                    price: Number(firstAvailable.price || 0),
-                    qty: 1,
-                    flavors: []
-                }];
-                saveCart();
+                noItemModal?.classList.add("open");
+                return;
             }
             window.location.href = "/customer/checkout.html";
         });
