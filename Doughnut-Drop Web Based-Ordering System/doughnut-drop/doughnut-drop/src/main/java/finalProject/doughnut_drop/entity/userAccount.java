@@ -26,10 +26,10 @@ public class userAccount {
     private String defaultDeliveryAddress;
 
     @Column(nullable = false)
-    private String defaultFulfillmentType;
+    private String defaultFulfillmentType = "DELIVERY";
 
     @Column(nullable = false)
-    private String defaultPaymentMethod;
+    private String defaultPaymentMethod = "CASH";
 
     @Column(nullable = true)
     private String password;
@@ -45,8 +45,6 @@ public class userAccount {
             String email,
             String mobileNumber,
             String defaultDeliveryAddress,
-            String defaultFulfillmentType,
-            String defaultPaymentMethod,
             String role
     ) {
         this.fullName = fullName;
@@ -54,8 +52,8 @@ public class userAccount {
         this.email = email;
         this.mobileNumber = mobileNumber;
         this.defaultDeliveryAddress = defaultDeliveryAddress;
-        this.defaultFulfillmentType = defaultFulfillmentType;
-        this.defaultPaymentMethod = defaultPaymentMethod;
+        this.defaultFulfillmentType = "DELIVERY";
+        this.defaultPaymentMethod = "CASH";
         this.password = null;
         this.role = role;
     }
