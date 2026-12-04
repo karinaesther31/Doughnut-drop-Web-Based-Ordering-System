@@ -5,6 +5,7 @@ import finalProject.doughnut_drop.repository.userAccountRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -16,6 +17,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 @Configuration
 @EnableWebSecurity
@@ -50,12 +52,15 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::disable))
                 .authorizeHttpRequests(auth -> auth
-                        // Static UI files & login page
+                        // Static UI files & pages
                         .requestMatchers(
                                 "/",
                                 "/index.html",
                                 "/auth/**",
                                 "/auth/login.html",
+                                "/customer/**",
+                                "/admin/**",
+                                "/staff/**",
                                 "/*.html",
                                 "/css/**",
                                 "/js/**",
@@ -76,9 +81,13 @@ public class SecurityConfig {
                         // Protected restock para sa ADMIN at STAFF lang
                         .requestMatchers(HttpMethod.POST, "/api/doughnuts/*/restock").hasAnyRole("ADMIN", "STAFF")
 
-                        .anyRequest().permitAll()
+                        // Lahat ng iba pang hindi naka-permitAll() ay nangangailangan ng authentication
+                        .anyRequest().authenticated()
                 )
-                .httpBasic(Customizer.withDefaults());
+                .httpBasic(Customizer.withDefaults())
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                );
 
         return http.build();
     }
