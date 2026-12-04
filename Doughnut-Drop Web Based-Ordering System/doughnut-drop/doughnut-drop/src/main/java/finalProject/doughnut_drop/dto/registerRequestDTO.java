@@ -2,7 +2,6 @@ package finalProject.doughnut_drop.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 
 public record registerRequestDTO(
         @NotBlank(message = "Full name is required")
@@ -19,26 +18,5 @@ public record registerRequestDTO(
         String mobileNumber,
 
         @NotBlank(message = "Default delivery address is required")
-        String defaultDeliveryAddress,
-
-        @Pattern(
-                regexp = "(PICK_UP|DELIVERY)",
-                message = "Default fulfillment type must be PICK_UP or DELIVERY"
-        )
-        String defaultFulfillmentType,
-
-        @Pattern(
-                regexp = "(CASH|ONLINE_PAYMENT)",
-                message = "Default payment method must be CASH or ONLINE_PAYMENT"
-        )
-        String defaultPaymentMethod
-) {
-    public registerRequestDTO {
-        if (defaultFulfillmentType == null || defaultFulfillmentType.isBlank()) {
-            defaultFulfillmentType = "DELIVERY";
-        }
-        if (defaultPaymentMethod == null || defaultPaymentMethod.isBlank()) {
-            defaultPaymentMethod = "CASH";
-        }
-    }
-}
+        String defaultDeliveryAddress
+) {}

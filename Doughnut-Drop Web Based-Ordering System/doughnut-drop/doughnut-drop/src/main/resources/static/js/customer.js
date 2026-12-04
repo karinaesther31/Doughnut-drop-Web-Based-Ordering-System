@@ -85,57 +85,27 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (total !== 21) return;
 
-            const savedBox = (() => {
-                try {
-                    return JSON.parse(localStorage.getItem(SELECTED_BOX_KEY) || "null");
-                } catch (err) {
-                    return null;
-                }
-            })();
+            let savedBox = null;
+            try {
+                savedBox = JSON.parse(localStorage.getItem(SELECTED_BOX_KEY) || "null");
+            } catch (err) {
+                savedBox = null;
+            }
+
+            if (!savedBox || !savedBox.name) return;
+
+            const chosenFlavors = flavorConfigs
+                .map(cfg => ({ name: cfg.label, qty: counts[cfg.id] || 0 }))
+                .filter(f => f.qty > 0);
 
             localStorage.setItem(FLAVOR_SELECTION_KEY, JSON.stringify({
-                boxName: savedBox?.name || "21-Piece Doughnut Box",
-                price: savedBox?.price ?? 450.00,
+                boxName: savedBox.name,
+                maxPieces: 21,
                 totalPieces: total,
-                flavors: flavorConfigs.map(cfg => ({
-                    id: cfg.id,
-                    label: cfg.label,
-                    quantity: counts[cfg.id] || 0
-                }))
+                items: chosenFlavors
             }));
 
             window.location.href = "/customer/checkout.html";
         });
-    }
-
-    // Populate checkout page if present
-    const checkoutFlavors = document.getElementById("checkoutFlavors");
-    const checkoutTotal = document.getElementById("checkoutTotal");
-
-    if (checkoutFlavors || checkoutTotal) {
-        let selection = null;
-        try {
-            selection = JSON.parse(localStorage.getItem(FLAVOR_SELECTION_KEY) || "null");
-        } catch (err) {
-            selection = null;
-        }
-
-        if (checkoutFlavors) {
-            if (selection && Array.isArray(selection.flavors)) {
-                const chosen = selection.flavors.filter(f => f.quantity > 0);
-                if (chosen.length) {
-                    checkoutFlavors.innerHTML = chosen
-                        .map(f => `<div><strong>${f.label}:</strong> ${f.quantity} pcs</div>`)
-                        .join("");
-                } else {
-                    checkoutFlavors.innerHTML = "<p>No flavor selection found.</p>";
-                }
-            }
-        }
-
-        if (checkoutTotal) {
-            const pieces = selection?.totalPieces ?? 0;
-            checkoutTotal.textContent = `${pieces} / 21`;
-        }
     }
 });

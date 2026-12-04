@@ -36,8 +36,6 @@ public class authService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered");
         }
 
-        String fulfillment = req.defaultFulfillmentType().trim().toUpperCase();
-        String payment = req.defaultPaymentMethod().trim().toUpperCase();
         String defaultAddress = (req.defaultDeliveryAddress() == null || req.defaultDeliveryAddress().isBlank())
                 ? "Not set"
                 : req.defaultDeliveryAddress().trim();
@@ -48,7 +46,8 @@ public class authService {
         account.setEmail(cleanEmail);
         account.setMobileNumber(req.mobileNumber().trim());
         account.setDefaultDeliveryAddress(defaultAddress);
-
+        account.setDefaultFulfillmentType(fulfillment);
+        account.setDefaultPaymentMethod(payment);
         account.setRole("ROLE_USER");
         account.setPassword(null);
 
@@ -96,10 +95,7 @@ public class authService {
                 account.getUsername(),
                 account.getEmail(),
                 account.getMobileNumber(),
-                account.getDefaultDeliveryAddress(),
-                account.getDefaultFulfillmentType(),
-                account.getDefaultPaymentMethod(),
-                account.getRole()
+                account.getDefaultDeliveryAddress()
         );
     }
 }

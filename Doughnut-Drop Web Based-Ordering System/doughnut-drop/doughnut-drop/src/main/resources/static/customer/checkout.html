@@ -30,11 +30,9 @@
 
     <!-- Checkout Form View -->
     <section class="checkout-card anim-enter anim-enter-delay-2" id="checkoutFormView">
-        <h2 id="checkoutBoxTitle">Classic Assorted Box</h2>
+        <h2 id="checkoutBoxTitle">Order Summary</h2>
 
-        <div id="checkoutFlavors">
-            <p>No flavor selection found.</p>
-        </div>
+        <div id="checkoutFlavors"></div>
 
         <div class="option-section">
             <span class="option-label">Order Fulfillment</span>
@@ -181,6 +179,25 @@
         const BASE_KM = 3;
         const PER_EXTRA_KM_FEE = 8;
 
+        let selectedBox = null;
+        try {
+            selectedBox = JSON.parse(localStorage.getItem(SELECTED_BOX_KEY) || "null");
+        } catch (err) {
+            selectedBox = null;
+        }
+
+        const hasValidBox = Boolean(
+            selectedBox &&
+            typeof selectedBox.name === "string" &&
+            selectedBox.name.trim().length > 0 &&
+            Number(selectedBox.price || 0) > 0
+        );
+
+        if (!hasValidBox) {
+            window.location.replace("/customer/menu.html");
+            return;
+        }
+
         const logoutLink = document.getElementById("customerLogoutLink");
         const logoutModal = document.getElementById("logoutConfirmModal");
         const logoutYesBtn = document.getElementById("logoutYesBtn");
@@ -226,13 +243,6 @@
 
         let storeLocation = getStoreLocation();
 
-        let selectedBox = null;
-        try {
-            selectedBox = JSON.parse(localStorage.getItem(SELECTED_BOX_KEY) || "null");
-        } catch (err) {
-            selectedBox = null;
-        }
-
         let flavorData = null;
         try {
             flavorData = JSON.parse(localStorage.getItem(FLAVOR_SELECTION_KEY) || "null");
@@ -271,8 +281,8 @@
         let customerCoords = null;
         let distanceKm = 0;
 
-        if (selectedBox && selectedBox.name && boxTitleEl) {
-            boxTitleEl.textContent = selectedBox.name;
+        if (boxTitleEl) {
+            boxTitleEl.textContent = selectedBox.name.trim();
         }
 
         if (flavorData && Array.isArray(flavorData.items) && flavorData.items.length > 0) {
@@ -281,14 +291,14 @@
                 .join("");
             const totalQty = flavorData.items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
             totalPiecesEl.textContent = `${totalQty} / 21`;
-        } else if (selectedBox && selectedBox.name) {
+        } else {
             const qty = Number(selectedBox.qty || 1);
             flavorsEl.innerHTML = `<div>${selectedBox.name} &times; ${qty}</div>`;
             totalPiecesEl.textContent = selectedBox.name.toLowerCase().includes("assorted") ? "Up to 21 pcs" : `${qty} box`;
         }
 
-        const unitPrice = Number(selectedBox?.price || 0);
-        const boxQty = Number(selectedBox?.qty || 1);
+        const unitPrice = Number(selectedBox.price || 0);
+        const boxQty = Number(selectedBox.qty || 1);
         const subtotal = unitPrice * boxQty;
 
         function haversineKm(lat1, lon1, lat2, lon2) {
@@ -639,8 +649,8 @@
         });
 
         document.getElementById("placeOrderBtn").addEventListener("click", async () => {
-            if (!selectedBox || !selectedBox.name || subtotal <= 0) {
-                if (feedbackEl) feedbackEl.textContent = "Please select a box from the Menu first.";
+            if (!hasValidBox || subtotal <= 0) {
+                window.location.replace("/customer/menu.html");
                 return;
             }
 
