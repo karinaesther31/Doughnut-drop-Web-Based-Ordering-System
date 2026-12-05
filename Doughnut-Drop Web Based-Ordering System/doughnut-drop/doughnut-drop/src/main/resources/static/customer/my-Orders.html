@@ -64,6 +64,7 @@
 <script>
     (function () {
         const CURRENT_USER_KEY = "dd_current_user_v1";
+        const SESSION_KEY = "dd_session";
         const ORDERS_STORAGE_KEY = "dd_orders_v1";
 
         let lastKnownStatuses = new Map();
@@ -85,6 +86,7 @@
         });
         logoutYesBtn?.addEventListener("click", () => {
             localStorage.removeItem(CURRENT_USER_KEY);
+            localStorage.removeItem(SESSION_KEY);
             window.location.href = "/auth/login.html";
         });
 
@@ -114,7 +116,62 @@
 
         function isCompletedStatus(st) {
             const s = String(st || "").toLowerCase();
-            return s.includes("complet") || s.includes("deliver") || s.includes("picked up") || s.includes("done");
+            return s.includes("order complete") || s.includes("complet") || s.includes("deliver") || s.includes("picked up") || s.includes("done");
+        }
+
+        function isCancelledStatus(st) {
+            const s = String(st || "").toLowerCase();
+            return s.includes("cancel") || s.includes("reject");
+        }
+
+        function isReadyStatus(st) {
+            const s = String(st || "").toLowerCase();
+            return s === "ready" || s.includes("ready");
+        }
+
+        function isOnTheWayStatus(st) {
+            const s = String(st || "").toLowerCase();
+            return s.includes("on the way") || s.includes("out for delivery");
+        }
+
+        function isPreparingStatus(st) {
+            const s = String(st || "").toLowerCase();
+            if (isReadyStatus(s) || isOnTheWayStatus(s) || isCompletedStatus(s) || isCancelledStatus(s)) {
+                return false;
+            }
+            return s.includes("prepar") || s.includes("glazing") || s === "confirmed";
+        }
+
+        function loadOrders() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || "[]");
+                return Array.isArray(raw) ? raw : [];
+            } catch (err) {
+                return [];
+            }
+        }
+
+        function saveOrders(orders) {
+            localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
+        }
+
+        function advanceExpiredPrepTimers(orders) {
+            let changed = false;
+            const now = Date.now();
+            const next = orders.map(order => {
+                const st = String(order.status || "Pending Confirmation");
+                if (!isPreparingStatus(st)) return order;
+
+                const prepMins = Math.max(1, Number(order.prepTimeMinutes || 15));
+                const baseMs = new Date(order.prepUpdatedAt || order.confirmedAt || order.createdAt || now).getTime();
+                if (!Number.isNaN(baseMs) && now >= baseMs + prepMins * 60 * 1000) {
+                    changed = true;
+                    return { ...order, status: "Ready", readyAt: new Date().toISOString() };
+                }
+                return order;
+            });
+            if (changed) saveOrders(next);
+            return next;
         }
 
         function notifyStatusChanges(orders) {
@@ -124,18 +181,20 @@
             orders.forEach((order, idx) => {
                 const oid = String(order.id || `ORD-${idx + 1}`);
                 const st = String(order.status || "Pending Confirmation");
+                const isPickup = String(order.fulfillment || "").toLowerCase().includes("pick");
                 nextMap.set(oid, st);
 
                 if (initializedStatuses && lastKnownStatuses.has(oid)) {
                     const prev = lastKnownStatuses.get(oid);
                     if (prev !== st) {
-                        const lower = st.toLowerCase();
-                        if (lower.includes("ready for pick up")) {
-                            alerts.push(`🍩 Order ${oid} is READY FOR PICK UP!`);
-                        } else if (lower.includes("out for delivery")) {
+                        if (isReadyStatus(st)) {
+                            alerts.push(isPickup
+                                ? `🍩 Order ${oid} is READY for store pick up!`
+                                : `🍩 Order ${oid} is READY and waiting for rider pick up!`);
+                        } else if (!isPickup && isOnTheWayStatus(st)) {
                             alerts.push(`🛵 Order ${oid} is ON THE WAY for delivery!`);
                         } else if (isCompletedStatus(st)) {
-                            alerts.push(`✓ Order ${oid} has been ${st}!`);
+                            alerts.push(`✓ Order ${oid} is now Order Complete!`);
                         } else {
                             alerts.push(`🔔 Order ${oid} status updated to "${st}".`);
                         }
@@ -153,20 +212,11 @@
             }
         }
 
-        function getStepsForFulfillment(mode) {
-            if (mode === "Pick Up") {
-                return ["Pending Confirmation", "Confirmed — Preparing", "Ready for Pick Up", "✓ Picked Up"];
+        function getStepsForFulfillment(mode, isPickup) {
+            if (isPickup || String(mode || "").toLowerCase().includes("pick")) {
+                return ["Pending Confirmation", "Preparing", "Ready", "✓ Order Complete"];
             }
-            return ["Pending Confirmation", "Confirmed — Preparing", "Out for Delivery", "✓ Delivered"];
-        }
-
-        function loadOrders() {
-            try {
-                const raw = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || "[]");
-                return Array.isArray(raw) ? raw : [];
-            } catch (err) {
-                return [];
-            }
+            return ["Pending Confirmation", "Preparing", "Ready", "On the Way", "✓ Order Complete"];
         }
 
         function formatOrderDate(isoStr) {
@@ -189,26 +239,29 @@
             return fallbackBox || "Standard Box";
         }
 
-        function getWaitTimeDisplay(order) {
-            const st = String(order.status || "Pending Confirmation").toLowerCase();
-            if (st.includes("cancel") || st.includes("reject")) {
+        function getWaitTimeDisplay(order, isPickup) {
+            const st = String(order.status || "Pending Confirmation");
+            if (isCancelledStatus(st)) {
                 return order.cancelReason ? `Cancelled (${order.cancelReason})` : "Cancelled by seller";
             }
-            if (st.includes("ready for pick up")) {
-                return "Preparation finished — Ready for Pick Up now!";
-            }
-            if (st.includes("out for delivery")) {
-                return "Preparation finished — Order is On the Way!";
-            }
             if (isCompletedStatus(st)) {
-                return `✓ ${order.status}`;
+                return "✓ Order Complete";
+            }
+            if (!isPickup && isOnTheWayStatus(st)) {
+                return "Rider is on the way — click Delivered once received!";
+            }
+            if (isReadyStatus(st)) {
+                return isPickup
+                    ? "Ready for store pick up now!"
+                    : "Ready — waiting for rider pick up.";
+            }
+            if (!isPreparingStatus(st)) {
+                return "Waiting for admin confirmation...";
             }
 
             const prepMins = Number(order.prepTimeMinutes ?? 0);
             if (!prepMins || prepMins <= 0) {
-                return st.includes("pending")
-                    ? "Waiting for seller confirmation..."
-                    : "Prep time not set yet";
+                return "Preparing your order...";
             }
 
             const baseTime = order.prepUpdatedAt
@@ -217,33 +270,34 @@
             const remainingSec = Math.max(0, Math.floor((baseTime + prepMins * 60 * 1000 - Date.now()) / 1000));
 
             if (remainingSec <= 0) {
-                return `Prep time (${prepMins} min) complete`;
+                return "Prep time complete — moving to Ready...";
             }
 
             const minsLeft = Math.ceil(remainingSec / 60);
             return `~${minsLeft} min(s) left (${prepMins} min prep)`;
         }
 
-        function resolveActiveStepIndex(statusStr, steps) {
-            const lower = String(statusStr || "").toLowerCase();
-            if (isCompletedStatus(lower)) {
+        function resolveActiveStepIndex(statusStr, steps, isPickup) {
+            if (isCompletedStatus(statusStr)) {
                 return steps.length - 1;
             }
-            if (lower.includes("out for delivery") || lower.includes("ready for pick up")) {
+            if (!isPickup && isOnTheWayStatus(statusStr)) {
+                return 3;
+            }
+            if (isReadyStatus(statusStr)) {
                 return 2;
             }
-            if (lower.includes("confirm") || lower.includes("prepar") || lower.includes("glazing")) {
+            if (isPreparingStatus(statusStr)) {
                 return 1;
             }
-            const exact = steps.findIndex(s => s.toLowerCase().replace(/^✓\s*/, "") === lower.replace(/^✓\s*/, ""));
-            return exact >= 0 ? exact : 0;
+            return 0;
         }
 
         function renderOrders() {
             const container = document.getElementById("ordersContainer");
             if (!container) return;
 
-            const orders = loadOrders();
+            const orders = advanceExpiredPrepTimers(loadOrders());
             notifyStatusChanges(orders);
 
             if (!orders.length) {
@@ -259,23 +313,26 @@
 
             container.innerHTML = orders.map((order, idx) => {
                 const fulfillment = order.fulfillment || "Delivery";
-                const steps = getStepsForFulfillment(fulfillment);
+                const isPickup = String(fulfillment).toLowerCase().includes("pick");
+                const steps = getStepsForFulfillment(fulfillment, isPickup);
                 const statusStr = order.status || "Pending Confirmation";
-                const isCancelled = statusStr.toLowerCase().includes("cancel") || statusStr.toLowerCase().includes("reject");
+                const cancelled = isCancelledStatus(statusStr);
                 const completed = isCompletedStatus(statusStr);
-                const activeIdx = resolveActiveStepIndex(statusStr, steps);
+                const activeIdx = resolveActiveStepIndex(statusStr, steps, isPickup);
+
+                const showDeliveredBtn = !isPickup && !cancelled && !completed && isOnTheWayStatus(statusStr);
 
                 const subtotal = Number(order.subtotal ?? order.total ?? 0);
                 const shippingFee = Number(order.shippingFee ?? 0);
                 const total = Number(order.total ?? (subtotal + shippingFee));
-                const distanceText = fulfillment === "Delivery" && Number(order.distanceKm) > 0
+                const distanceText = !isPickup && Number(order.distanceKm) > 0
                     ? `${Number(order.distanceKm).toFixed(1)} km`
-                    : (fulfillment === "Delivery" ? "Delivery" : "Store Pick Up");
+                    : (!isPickup ? "Delivery" : "Store Pick Up");
 
                 const stepsHtml = steps.map((st, sIdx) => {
-                    const cls = !isCancelled && (completed || sIdx < activeIdx)
+                    const cls = !cancelled && (completed || sIdx < activeIdx)
                         ? "done"
-                        : (!isCancelled && sIdx === activeIdx ? "current" : "");
+                        : (!cancelled && sIdx === activeIdx ? "current" : "");
                     return `<div class="mini-step ${cls}">${st}</div>`;
                 }).join("");
 
@@ -319,6 +376,7 @@
                                 Subtotal ₱${subtotal.toFixed(2)} + Shipping ₱${shippingFee.toFixed(2)} &rarr;
                                 <strong>₱${total.toFixed(2)}</strong>
                             </div>
+                            ${showDeliveredBtn ? `<button type="button" class="btn-primary confirm-delivered-btn" data-order-idx="${idx}">Delivered</button>` : ""}
                         </div>
                     </article>
                 `;
@@ -328,18 +386,36 @@
             orders.forEach((order, idx) => {
                 const card = cards[idx];
                 const fulfillment = order.fulfillment || "Delivery";
-                const steps = getStepsForFulfillment(fulfillment);
+                const isPickup = String(fulfillment).toLowerCase().includes("pick");
+                const steps = getStepsForFulfillment(fulfillment, isPickup);
                 const statusStr = order.status || "Pending Confirmation";
-                const activeIdx = resolveActiveStepIndex(statusStr, steps);
+                const activeIdx = resolveActiveStepIndex(statusStr, steps, isPickup);
 
                 card.querySelector(".order-id").textContent = order.id || `ORD-${idx + 1}`;
-                card.querySelector(".status-badge").textContent = isCompletedStatus(statusStr) ? `✓ ${statusStr}` : (order.status || steps[activeIdx]);
-                card.querySelector(".order-wait-val").textContent = getWaitTimeDisplay(order);
+                card.querySelector(".status-badge").textContent = isCompletedStatus(statusStr) ? "✓ Order Complete" : (order.status || steps[activeIdx]);
+                card.querySelector(".order-wait-val").textContent = getWaitTimeDisplay(order, isPickup);
                 card.querySelector(".order-box-val").textContent = `${order.boxName || "Doughnut Box"} × ${Number(order.qty || 1)}`;
                 card.querySelector(".order-flavors-val").textContent = formatFlavors(order.flavors, order.boxName);
                 card.querySelector(".order-loc-val").textContent = `${order.address || "—"} • ${order.paymentMethod || "Cash"}`;
             });
         }
+
+        document.getElementById("ordersContainer")?.addEventListener("click", e => {
+            const btn = e.target.closest(".confirm-delivered-btn");
+            if (!btn) return;
+            const idx = Number(btn.dataset.orderIdx);
+            const orders = loadOrders();
+            if (!orders[idx]) return;
+
+            orders[idx] = {
+                ...orders[idx],
+                status: "Order Complete",
+                deliveredAt: new Date().toISOString(),
+                completedAt: new Date().toISOString()
+            };
+            saveOrders(orders);
+            renderOrders();
+        });
 
         document.getElementById("clearOrdersBtn")?.addEventListener("click", () => {
             const orders = loadOrders();
@@ -356,7 +432,7 @@
             }
         });
         window.addEventListener("focus", renderOrders);
-        setInterval(renderOrders, 2500);
+        setInterval(renderOrders, 1000);
 
         renderOrders();
     })();

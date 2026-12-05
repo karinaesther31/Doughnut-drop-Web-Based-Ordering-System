@@ -6,5 +6,6 @@ public record userProfileResponseDTO(
         String username,
         String email,
         String mobileNumber,
-        String defaultDeliveryAddress
+        String defaultDeliveryAddress,
+        String role
 ) {}

@@ -94,7 +94,8 @@ public class authService {
                 account.getUsername(),
                 account.getEmail(),
                 account.getMobileNumber(),
-                account.getDefaultDeliveryAddress()
+                account.getDefaultDeliveryAddress(),
+                account.getRole()
         );
     }
 }

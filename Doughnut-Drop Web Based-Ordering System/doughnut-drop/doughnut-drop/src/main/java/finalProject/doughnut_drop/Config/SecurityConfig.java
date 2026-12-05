@@ -36,7 +36,9 @@ public class SecurityConfig {
                     .findFirst()
                     .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
 
-            String rawRole = account.getRole() != null ? account.getRole().replace("ROLE_", "") : "USER";
+            String rawRole = account.getRole() != null
+                    ? account.getRole().trim().toUpperCase().replace("ROLE_", "")
+                    : "USER";
             String encodedPassword = account.getPassword() != null ? account.getPassword() : "";
 
             return User.withUsername(account.getUsername())
@@ -52,15 +54,14 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::disable))
                 .authorizeHttpRequests(auth -> auth
-                        // Static UI files, customer pages & login page
                         .requestMatchers(
                                 "/",
                                 "/index.html",
+                                "/login.html",
                                 "/customer/**",
                                 "/admin/**",
                                 "/staff/**",
                                 "/auth/**",
-                                "/auth/login.html",
                                 "/*.html",
                                 "/css/**",
                                 "/js/**",
@@ -68,22 +69,13 @@ public class SecurityConfig {
                                 "/assets/**",
                                 "/favicon.ico"
                         ).permitAll()
-
-                        // H2 Console & Auth endpoints
                         .requestMatchers("/h2-console/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
-
-                        // Public catalog, cart, and orders
                         .requestMatchers(HttpMethod.GET, "/api/doughnuts/**").permitAll()
                         .requestMatchers("/api/cart/**").permitAll()
                         .requestMatchers("/api/orders/**").permitAll()
-
-                        // Protected restock for ADMIN and STAFF
                         .requestMatchers(HttpMethod.POST, "/api/doughnuts/*/restock").hasAnyRole("ADMIN", "STAFF")
-
-                        // Protected delete for ADMIN only
                         .requestMatchers(HttpMethod.DELETE, "/api/doughnuts/**").hasRole("ADMIN")
-
                         .anyRequest().permitAll()
                 )
                 .httpBasic(Customizer.withDefaults());

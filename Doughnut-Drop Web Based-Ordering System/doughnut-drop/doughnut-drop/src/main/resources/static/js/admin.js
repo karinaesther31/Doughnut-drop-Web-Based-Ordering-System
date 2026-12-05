@@ -102,9 +102,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     item.backendId = data.id;
                 }
             }
-        } catch (err) {
-            // Local storage sync still works if offline or DTO differs
-        }
+        } catch (err) {}
     }
 
     async function syncBackendDelete(item) {

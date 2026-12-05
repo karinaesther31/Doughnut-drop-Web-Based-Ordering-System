@@ -103,6 +103,9 @@
 <script>
     (function () {
         const CURRENT_USER_KEY = "dd_current_user_v1";
+        const SESSION_KEY = "dd_session";
+        const PERSISTENT_PROFILES_KEY = "dd_saved_profiles_v1";
+        const LAST_ACTIVE_PROFILE_KEY = "dd_last_customer_profile_key_v1";
         const DEFAULT_ADDRESS_KEY = "dd_default_delivery_address_v1";
         const ACCOUNT_LIST_KEYS = ["dd_users_v1", "dd_accounts_v1", "users", "registeredUsers"];
         const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
@@ -122,25 +125,80 @@
             if (e.target === logoutModal) logoutModal.classList.remove("open");
         });
         logoutYesBtn?.addEventListener("click", () => {
+            // Only clear active session keys; persistent profile records stay intact
             localStorage.removeItem(CURRENT_USER_KEY);
+            localStorage.removeItem(SESSION_KEY);
             window.location.href = "/auth/login.html";
         });
 
-        function findMatchedAccountRecord(userObj) {
+        function readJsonSafe(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (raw === null || raw === undefined) return fallback;
+                return JSON.parse(raw);
+            } catch (err) {
+                return fallback;
+            }
+        }
+
+        function loadPersistentProfiles() {
+            const parsed = readJsonSafe(PERSISTENT_PROFILES_KEY, {});
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        }
+
+        function savePersistentProfiles(map) {
+            localStorage.setItem(PERSISTENT_PROFILES_KEY, JSON.stringify(map));
+        }
+
+        function getCandidateKeys(userObj, extra = []) {
+            const keys = [];
+            const pushVal = v => {
+                if (v === undefined || v === null) return;
+                const s = String(v).trim().toLowerCase();
+                if (s && !keys.includes(s)) keys.push(s);
+            };
+
+            if (userObj && typeof userObj === "object") {
+                pushVal(userObj.profileKey);
+                pushVal(userObj.id);
+                pushVal(userObj.userId);
+                pushVal(userObj.email);
+                pushVal(userObj.previousUsername);
+                pushVal(userObj.originalUsername);
+                pushVal(userObj.username);
+            }
+            extra.forEach(pushVal);
+
+            const lastKey = localStorage.getItem(LAST_ACTIVE_PROFILE_KEY);
+            pushVal(lastKey);
+            pushVal("default_customer");
+            return keys;
+        }
+
+        function findSavedPersistentRecord(userObj, extra = []) {
+            const profiles = loadPersistentProfiles();
+            const candidates = getCandidateKeys(userObj, extra);
+            for (const k of candidates) {
+                if (profiles[k] && typeof profiles[k] === "object") {
+                    return { key: k, record: profiles[k] };
+                }
+            }
+            return null;
+        }
+
+        function findMatchedAccountRecord(userObj, extra = []) {
+            const candidates = getCandidateKeys(userObj, extra);
             for (const key of ACCOUNT_LIST_KEYS) {
-                try {
-                    const raw = JSON.parse(localStorage.getItem(key) || "null");
-                    if (Array.isArray(raw)) {
-                        const matched = raw.find(u =>
-                                u && typeof u === "object" && (
-                                    (userObj?.username && u.username && String(u.username).toLowerCase() === String(userObj.username).toLowerCase()) ||
-                                    (userObj?.email && u.email && String(u.email).toLowerCase() === String(userObj.email).toLowerCase()) ||
-                                    (userObj?.id && u.id && String(u.id) === String(userObj.id))
-                                )
-                        );
-                        if (matched) return matched;
-                    }
-                } catch (err) {}
+                const raw = readJsonSafe(key, null);
+                if (!Array.isArray(raw)) continue;
+                const matched = raw.find(u => {
+                    if (!u || typeof u !== "object") return false;
+                    const uKeys = [u.id, u.userId, u.email, u.previousUsername, u.originalUsername, u.username]
+                        .filter(Boolean)
+                        .map(v => String(v).trim().toLowerCase());
+                    return uKeys.some(uk => candidates.includes(uk));
+                });
+                if (matched) return matched;
             }
             return null;
         }
@@ -158,36 +216,72 @@
             return "";
         }
 
-        function loadUserProfile() {
-            let userObj = {};
-            try {
-                const raw = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || "null");
-                if (raw && typeof raw === "object") {
-                    userObj = { ...raw };
+        function pickAvatar(sources) {
+            for (const src of sources) {
+                if (!src || typeof src !== "object") continue;
+                // Explicit empty string from a saved profile means photo was removed
+                if (Object.prototype.hasOwnProperty.call(src, "avatar") && src.avatar === "") {
+                    return "";
                 }
-            } catch (err) {}
+                for (const field of ["avatar", "profilePicture", "photo", "photoUrl"]) {
+                    const val = src[field];
+                    if (typeof val === "string" && val.trim() !== "") {
+                        return val.trim();
+                    }
+                }
+            }
+            return "";
+        }
 
-            const matchedAccount = findMatchedAccountRecord(userObj);
-            const sources = [userObj, matchedAccount];
+        function loadUserProfile() {
+            const sessionRaw = readJsonSafe(CURRENT_USER_KEY, null) || readJsonSafe(SESSION_KEY, null);
+            const userObj = sessionRaw && typeof sessionRaw === "object" ? { ...sessionRaw } : {};
+
+            const persistentMatch = findSavedPersistentRecord(userObj);
+            const persistentRec = persistentMatch?.record || null;
+            const matchedAccount = findMatchedAccountRecord(userObj, persistentRec ? [persistentRec.username, persistentRec.previousUsername] : []);
+
+            // Priority: saved persistent profile > current session > matched account list
+            const sources = [persistentRec, userObj, matchedAccount];
 
             const savedAddress = localStorage.getItem(DEFAULT_ADDRESS_KEY) || "";
             const fullName = pickFirstNonEmpty(sources, ["fullName", "fullname", "name", "displayName"]);
             const username = pickFirstNonEmpty(sources, ["username", "userName"]) || "Customer01";
             const phone = pickFirstNonEmpty(sources, ["phone", "phoneNumber", "contactNumber", "mobile", "mobileNumber"]);
-            const defaultAddress = pickFirstNonEmpty(sources, ["defaultAddress", "deliveryAddress", "defaultDeliveryAddress", "address"]) || String(savedAddress).trim();
-            const avatar = pickFirstNonEmpty(sources, ["avatar", "profilePicture", "photo", "photoUrl"]);
+            const defaultAddress =
+                pickFirstNonEmpty(sources, ["defaultAddress", "deliveryAddress", "defaultDeliveryAddress", "address"]) ||
+                String(savedAddress).trim();
+            const avatar = pickAvatar(sources);
 
-            const rawChangedAt = userObj.usernameChangedAt ?? matchedAccount?.usernameChangedAt ?? null;
+            const rawChangedAt =
+                persistentRec?.usernameChangedAt ??
+                userObj.usernameChangedAt ??
+                matchedAccount?.usernameChangedAt ??
+                null;
             const parsedChangedAt = rawChangedAt !== null ? Number(rawChangedAt) : null;
 
+            const canonicalKey =
+                persistentMatch?.key ||
+                String(
+                    userObj.id ||
+                    userObj.userId ||
+                    userObj.email ||
+                    matchedAccount?.id ||
+                    matchedAccount?.email ||
+                    localStorage.getItem(LAST_ACTIVE_PROFILE_KEY) ||
+                    username ||
+                    "default_customer"
+                ).trim().toLowerCase();
+
             return {
+                canonicalKey,
                 fullName,
                 username,
                 phone,
                 defaultAddress,
                 avatar,
                 usernameChangedAt: parsedChangedAt && Number.isFinite(parsedChangedAt) ? parsedChangedAt : null,
-                raw: { ...(matchedAccount || {}), ...userObj }
+                raw: { ...(matchedAccount || {}), ...(persistentRec || {}), ...userObj }
             };
         }
 
@@ -298,29 +392,55 @@
             }
         });
 
+        function persistToProfileStore(oldUsername, updatedFields) {
+            const profiles = loadPersistentProfiles();
+            const keysToWrite = new Set([
+                profile.canonicalKey,
+                "default_customer"
+            ]);
+            if (oldUsername) keysToWrite.add(String(oldUsername).trim().toLowerCase());
+            if (updatedFields.username) keysToWrite.add(String(updatedFields.username).trim().toLowerCase());
+            if (profile.raw?.email) keysToWrite.add(String(profile.raw.email).trim().toLowerCase());
+            if (profile.raw?.id) keysToWrite.add(String(profile.raw.id).trim().toLowerCase());
+
+            const existingBase = profiles[profile.canonicalKey] || {};
+            const mergedRecord = {
+                ...existingBase,
+                ...updatedFields,
+                profileKey: profile.canonicalKey
+            };
+
+            keysToWrite.forEach(k => {
+                if (k) profiles[k] = { ...mergedRecord };
+            });
+
+            savePersistentProfiles(profiles);
+            localStorage.setItem(LAST_ACTIVE_PROFILE_KEY, profile.canonicalKey);
+        }
+
         function syncAccountLists(oldUsername, updatedFields) {
+            const matchCandidates = [oldUsername, updatedFields.username, profile.raw?.email, profile.raw?.id]
+                .filter(Boolean)
+                .map(v => String(v).trim().toLowerCase());
+
             for (const key of ACCOUNT_LIST_KEYS) {
-                try {
-                    const raw = JSON.parse(localStorage.getItem(key) || "null");
-                    if (Array.isArray(raw)) {
-                        let changed = false;
-                        const nextList = raw.map(u => {
-                            if (!u || typeof u !== "object") return u;
-                            const match =
-                                (oldUsername && u.username && String(u.username).toLowerCase() === String(oldUsername).toLowerCase()) ||
-                                (updatedFields.username && u.username && String(u.username).toLowerCase() === String(updatedFields.username).toLowerCase()) ||
-                                (profile.raw?.email && u.email && String(u.email).toLowerCase() === String(profile.raw.email).toLowerCase());
-                            if (match) {
-                                changed = true;
-                                return { ...u, ...updatedFields };
-                            }
-                            return u;
-                        });
-                        if (changed) {
-                            localStorage.setItem(key, JSON.stringify(nextList));
-                        }
+                const raw = readJsonSafe(key, null);
+                if (!Array.isArray(raw)) continue;
+                let changed = false;
+                const nextList = raw.map(u => {
+                    if (!u || typeof u !== "object") return u;
+                    const uKeys = [u.username, u.email, u.id]
+                        .filter(Boolean)
+                        .map(v => String(v).trim().toLowerCase());
+                    if (uKeys.some(uk => matchCandidates.includes(uk))) {
+                        changed = true;
+                        return { ...u, ...updatedFields };
                     }
-                } catch (err) {}
+                    return u;
+                });
+                if (changed) {
+                    localStorage.setItem(key, JSON.stringify(nextList));
+                }
             }
         }
 
@@ -348,6 +468,7 @@
                 return;
             }
 
+            const previousUsername = profile.username;
             let nextUsername = profile.username;
             let nextChangedAt = profile.usernameChangedAt;
 
@@ -370,6 +491,7 @@
                 fullname: newFullName,
                 name: newFullName,
                 username: nextUsername,
+                previousUsername,
                 phone: newPhone,
                 phoneNumber: newPhone,
                 defaultAddress: newAddress,
@@ -381,11 +503,16 @@
 
             const updatedUser = {
                 ...profile.raw,
-                ...updatedFields
+                ...updatedFields,
+                profileKey: profile.canonicalKey
             };
 
-            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(updatedUser));
-            syncAccountLists(profile.username, updatedFields);
+            const serializedUser = JSON.stringify(updatedUser);
+            localStorage.setItem(CURRENT_USER_KEY, serializedUser);
+            localStorage.setItem(SESSION_KEY, serializedUser);
+
+            persistToProfileStore(previousUsername, updatedFields);
+            syncAccountLists(previousUsername, updatedFields);
 
             if (newAddress) {
                 localStorage.setItem(DEFAULT_ADDRESS_KEY, newAddress);

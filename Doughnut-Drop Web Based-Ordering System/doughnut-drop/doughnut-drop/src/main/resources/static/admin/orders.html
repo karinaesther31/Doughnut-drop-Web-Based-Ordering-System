@@ -165,13 +165,16 @@
 <script>
     (function () {
         const CURRENT_USER_KEY = "dd_current_user_v1";
+        const SESSION_KEY = "dd_session";
+        const PRIMARY_ORDERS_KEY = "dd_orders_v1";
         const ORDER_KEYS = ["dd_orders_v1", "dd_customer_orders_v1", "orders"];
 
         let activeFilter = "all";
         let currentOrders = [];
 
         try {
-            const user = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || "null");
+            const rawSession = localStorage.getItem(SESSION_KEY) || localStorage.getItem(CURRENT_USER_KEY);
+            const user = JSON.parse(rawSession || "null");
             const nameEl = document.getElementById("adminDisplayName");
             if (nameEl && user && (user.fullName || user.fullname || user.username)) {
                 nameEl.textContent = user.fullName || user.fullname || user.username;
@@ -195,6 +198,7 @@
         });
         logoutYesBtn?.addEventListener("click", () => {
             localStorage.removeItem(CURRENT_USER_KEY);
+            localStorage.removeItem(SESSION_KEY);
             window.location.href = "/auth/login.html";
         });
 
@@ -235,13 +239,42 @@
         }
 
         function isCompletedStatus(status) {
-            const s = status.toLowerCase();
-            return s.includes("complet") || s.includes("deliver") || s.includes("picked up") || s.includes("done");
+            const s = String(status || "").toLowerCase();
+            return s.includes("order complete") || s.includes("complet") || s.includes("deliver") || s.includes("picked up") || s.includes("done");
         }
 
         function isCancelledStatus(status) {
-            const s = status.toLowerCase();
+            const s = String(status || "").toLowerCase();
             return s.includes("cancel") || s.includes("reject");
+        }
+
+        function isPreparingStatus(status) {
+            const s = String(status || "").toLowerCase();
+            if (isCompletedStatus(s) || isCancelledStatus(s) || s.includes("ready") || s.includes("on the way") || s.includes("out for delivery")) {
+                return false;
+            }
+            return s.includes("prepar") || s.includes("glazing") || s === "confirmed";
+        }
+
+        function advanceExpiredPrepTimers(orders) {
+            let changed = false;
+            const now = Date.now();
+            const next = orders.map(order => {
+                const st = getOrderStatus(order);
+                if (!isPreparingStatus(st)) return order;
+
+                const prepMins = Math.max(1, Number(order.prepTimeMinutes || 15));
+                const baseMs = new Date(order.prepUpdatedAt || order.confirmedAt || order.createdAt || now).getTime();
+                if (!Number.isNaN(baseMs) && now >= baseMs + prepMins * 60 * 1000) {
+                    changed = true;
+                    return { ...order, status: "Ready", readyAt: new Date().toISOString() };
+                }
+                return order;
+            });
+            if (changed) {
+                localStorage.setItem(PRIMARY_ORDERS_KEY, JSON.stringify(next));
+            }
+            return next;
         }
 
         function getCustomerName(order) {
@@ -290,11 +323,12 @@
         function openDetailsModal(order) {
             if (!detailsModal || !order) return;
             const status = getOrderStatus(order);
+            const displayStatus = isCompletedStatus(status) ? "Order Complete" : status;
             const prepMins = Number(order.prepTimeMinutes || 0);
 
             document.getElementById("detailOrderId").textContent = order.id || "—";
             document.getElementById("detailOrderDate").textContent = formatDate(order.createdAt);
-            document.getElementById("detailOrderStatus").textContent = status;
+            document.getElementById("detailOrderStatus").textContent = displayStatus;
             document.getElementById("detailPrepTime").textContent = prepMins > 0 ? `${prepMins} min(s)` : "Not set";
             document.getElementById("detailFulfillmentLocation").textContent =
                 `${order.fulfillment || "Delivery"} — ${order.address || "—"}`;
@@ -331,7 +365,7 @@
         }
 
         function renderHistory() {
-            currentOrders = readOrdersFromStorage();
+            currentOrders = advanceExpiredPrepTimers(readOrdersFromStorage());
 
             const totalEl = document.getElementById("totalOrders");
             const pendingEl = document.getElementById("pendingOrders");
@@ -375,9 +409,10 @@
 
             tbody.innerHTML = filtered.map((order, idx) => {
                 const status = getOrderStatus(order);
+                const completed = isCompletedStatus(status);
                 const prepMins = Number(order.prepTimeMinutes || 0);
                 const total = getOrderTotal(order);
-                const pillClass = isCompletedStatus(status) ? "status-completed" : "status-pending";
+                const pillClass = completed ? "status-completed" : "status-pending";
 
                 return `
                     <tr data-idx="${idx}">
@@ -396,11 +431,12 @@
 
             const rows = tbody.querySelectorAll("tr");
             filtered.forEach((order, idx) => {
+                const st = getOrderStatus(order);
                 rows[idx].querySelector(".h-id").textContent = order.id;
                 rows[idx].querySelector(".h-cust").textContent = getCustomerName(order);
                 rows[idx].querySelector(".h-box").textContent = getBoxSummary(order);
                 rows[idx].querySelector(".h-pay").textContent = order.paymentMethod || "Cash";
-                rows[idx].querySelector(".h-status").textContent = getOrderStatus(order);
+                rows[idx].querySelector(".h-status").textContent = isCompletedStatus(st) ? "Order Complete" : st;
                 rows[idx].querySelector(".btn-view-order")?.addEventListener("click", () => openDetailsModal(order));
             });
         }
@@ -417,12 +453,12 @@
         document.getElementById("orderHistorySearch")?.addEventListener("input", renderHistory);
 
         window.addEventListener("storage", e => {
-            if (!e.key || ORDER_KEYS.includes(e.key) || e.key === CURRENT_USER_KEY) {
+            if (!e.key || ORDER_KEYS.includes(e.key) || e.key === CURRENT_USER_KEY || e.key === SESSION_KEY) {
                 renderHistory();
             }
         });
         window.addEventListener("focus", renderHistory);
-        setInterval(renderHistory, 3000);
+        setInterval(renderHistory, 1500);
 
         renderHistory();
     })();

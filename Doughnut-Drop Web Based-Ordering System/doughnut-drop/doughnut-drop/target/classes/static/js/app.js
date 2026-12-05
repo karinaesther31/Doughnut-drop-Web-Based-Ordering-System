@@ -1,15 +1,19 @@
 const DD_API = {
+    SESSION_KEY: "dd_session",
+    CURRENT_USER_KEY: "dd_current_user_v1",
+    CART_KEY: "dd_cart",
+
     formatPhp(amount) {
         const num = Number(amount || 0);
         return "₱" + num.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     },
 
     getCart() {
-        try { return JSON.parse(localStorage.getItem("dd_cart") || "[]"); } catch { return []; }
+        try { return JSON.parse(localStorage.getItem(this.CART_KEY) || "[]"); } catch { return []; }
     },
 
     setCart(items) {
-        localStorage.setItem("dd_cart", JSON.stringify(items));
+        localStorage.setItem(this.CART_KEY, JSON.stringify(items));
     },
 
     addToCart(item, qty = 1) {
@@ -32,13 +36,53 @@ const DD_API = {
         this.setCart(cart);
     },
 
+    normalizeRole(rawRole) {
+        return String(rawRole || "").trim().toUpperCase();
+    },
+
+    isAdminOrStaffRole(rawRole) {
+        const role = this.normalizeRole(rawRole);
+        return role === "ROLE_ADMIN" || role === "ROLE_STAFF" || role === "ADMIN" || role === "STAFF";
+    },
+
     getSession() {
-        try { return JSON.parse(localStorage.getItem("dd_session") || "null"); } catch { return null; }
+        try {
+            const session = JSON.parse(localStorage.getItem(this.SESSION_KEY) || "null");
+            if (session) return session;
+            return JSON.parse(localStorage.getItem(this.CURRENT_USER_KEY) || "null");
+        } catch {
+            return null;
+        }
     },
 
     setSession(session) {
-        if (!session) localStorage.removeItem("dd_session");
-        else localStorage.setItem("dd_session", JSON.stringify(session));
+        if (!session) {
+            localStorage.removeItem(this.SESSION_KEY);
+            localStorage.removeItem(this.CURRENT_USER_KEY);
+            return;
+        }
+        const normalized = {
+            ...session,
+            role: this.normalizeRole(session.role) || "ROLE_USER"
+        };
+        localStorage.setItem(this.SESSION_KEY, JSON.stringify(normalized));
+        localStorage.setItem(this.CURRENT_USER_KEY, JSON.stringify(normalized));
+    },
+
+    redirectByRole(rawRole) {
+        const target = this.isAdminOrStaffRole(rawRole)
+            ? "/admin/dashboard.html"
+            : "/customer/menu.html";
+        window.location.replace(target);
+    },
+
+    guardCustomerPage() {
+        const session = this.getSession();
+        if (session && this.isAdminOrStaffRole(session.role)) {
+            window.location.replace("/admin/dashboard.html");
+            return true;
+        }
+        return false;
     },
 
     authHeaders() {

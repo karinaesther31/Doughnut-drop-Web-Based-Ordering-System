@@ -129,10 +129,12 @@
     </div>
 </div>
 
+<script src="/js/app.js"></script>
 <script src="/js/customer.js"></script>
 <script>
     (function () {
         const CURRENT_USER_KEY = "dd_current_user_v1";
+        const SESSION_KEY = "dd_session";
         const SELECTED_BOX_KEY = "dd_selected_box_v1";
         const DRAFT_CART_BASE_KEY = "dd_draft_cart_v1";
         const LAST_CART_OWNER_KEY = "dd_last_cart_owner_v1";
@@ -145,10 +147,36 @@
 
         function getCurrentUser() {
             try {
-                return JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || "null");
+                if (typeof DD_API !== "undefined" && typeof DD_API.getSession === "function") {
+                    return DD_API.getSession();
+                }
+                const raw = localStorage.getItem(SESSION_KEY) || localStorage.getItem(CURRENT_USER_KEY);
+                return raw ? JSON.parse(raw) : null;
             } catch (err) {
                 return null;
             }
+        }
+
+        function normalizeRole(rawRole) {
+            return String(rawRole || "").trim().toUpperCase();
+        }
+
+        function isAdminAccessUser(user) {
+            const role = normalizeRole(user?.role);
+            return role === "ROLE_ADMIN" || role === "ROLE_STAFF" || role === "ADMIN" || role === "STAFF";
+        }
+
+        function redirectAdminIfNeeded() {
+            const currentUser = getCurrentUser();
+            if (isAdminAccessUser(currentUser)) {
+                window.location.replace("/admin/dashboard.html");
+                return true;
+            }
+            return false;
+        }
+
+        if (redirectAdminIfNeeded()) {
+            return;
         }
 
         function resolveUserToken(user) {
@@ -281,7 +309,8 @@
             cart = [];
             clearUncheckedCartStorage(userToken);
             localStorage.removeItem(CURRENT_USER_KEY);
-            window.location.href = "/auth/login.html";
+            localStorage.removeItem(SESSION_KEY);
+            window.location.replace("/auth/login.html");
         });
 
         function getSyncedProducts() {
@@ -589,6 +618,8 @@
         }
 
         function renderMenuCards() {
+            if (redirectAdminIfNeeded()) return;
+
             const grid = document.getElementById("dishesGrid");
             if (!grid) return;
 
@@ -737,6 +768,7 @@
         }
 
         window.addEventListener("storage", e => {
+            if (redirectAdminIfNeeded()) return;
             const userToken = resolveUserToken(getCurrentUser()) || "guest";
             if (e.key === PRODUCTS_STORAGE_KEY || e.key === FLAVORS_STORAGE_KEY) {
                 renderMenuCards();
@@ -746,6 +778,7 @@
                 e.key === SELECTED_BOX_KEY ||
                 e.key === FLAVOR_SELECTION_KEY ||
                 e.key === CURRENT_USER_KEY ||
+                e.key === SESSION_KEY ||
                 e.key === getDraftCartKey(userToken)
             ) {
                 syncGreeting();
@@ -755,6 +788,7 @@
         });
 
         window.addEventListener("pageshow", () => {
+            if (redirectAdminIfNeeded()) return;
             syncGreeting();
             renderMenuCards();
         });
