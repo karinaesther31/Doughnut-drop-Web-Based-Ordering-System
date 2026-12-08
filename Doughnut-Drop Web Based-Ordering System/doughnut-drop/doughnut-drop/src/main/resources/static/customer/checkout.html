@@ -790,12 +790,76 @@
             }
 
             const currentUser = getCurrentUser();
+            const customerId = currentUser?.id ?? currentUser?.userId ?? null;
+            if (!customerId) {
+                if (feedbackEl) feedbackEl.textContent = "Please log in as a customer first before placing an order.";
+                return;
+            }
+
+            const cartItems = typeof DD_API !== "undefined" && typeof DD_API.getCart === "function"
+                ? DD_API.getCart()
+                : [];
+
+            const doughnutId =
+                selectedBox?.doughnutId ??
+                selectedBox?.id ??
+                cartItems?.[0]?.doughnutItemId ??
+                cartItems?.[0]?.doughnutId ??
+                null;
+
+            if (!doughnutId) {
+                if (feedbackEl) {
+                    feedbackEl.textContent = "Missing doughnut ID on selected box. Please select a box from the Menu again.";
+                }
+                return;
+            }
+
+            const payload = {
+                customerId: Number(customerId),
+                fulfillmentType: fulfillmentMode === "delivery" ? "DELIVERY" : "PICK_UP",
+                deliveryAddress: fulfillmentMode === "delivery" ? address : "",
+                paymentMethod: paymentMethod === "Online Payment" ? "ONLINE_PAYMENT" : "CASH",
+                items: [
+                    {
+                        doughnutId: Number(doughnutId),
+                        quantity: Math.max(1, Number(boxQty || 1))
+                    }
+                ]
+            };
+
             const customerName = currentUser?.fullName || currentUser?.fullname || currentUser?.username || "Customer";
             const shippingFee = calculateShippingFee(distanceKm);
             const grandTotal = subtotal + shippingFee;
 
+            let savedOrderFromDb = null;
+
+            try {
+                const res = await fetch("/api/orders", {
+                    method: "POST",
+                    headers: typeof DD_API !== "undefined" && typeof DD_API.authHeaders === "function"
+                        ? DD_API.authHeaders()
+                        : { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => null);
+                    const msg = errData?.message || `Failed to place order (HTTP ${res.status}).`;
+                    if (feedbackEl) feedbackEl.textContent = msg;
+                    return;
+                }
+
+                savedOrderFromDb = await res.json();
+            } catch (err) {
+                if (feedbackEl) {
+                    feedbackEl.textContent = "Network error while sending order to the server.";
+                }
+                return;
+            }
+
             latestOrder = {
-                id: "ORD-" + Date.now(),
+                id: savedOrderFromDb?.id ? `ORD-${savedOrderFromDb.id}` : ("ORD-" + Date.now()),
+                backendId: savedOrderFromDb?.id ?? null,
                 customerName,
                 customerUsername: currentUser?.username || "",
                 boxName: selectedBox.name,
@@ -806,13 +870,13 @@
                 coords: fulfillmentMode === "delivery" ? customerCoords : null,
                 address: fulfillmentMode === "delivery" ? address : "Store Pick Up",
                 paymentMethod,
-                subtotal,
-                shippingFee,
-                total: grandTotal,
-                status: "Pending Confirmation",
+                subtotal: savedOrderFromDb?.subtotal ?? subtotal,
+                shippingFee: savedOrderFromDb?.shippingFee ?? shippingFee,
+                total: savedOrderFromDb?.totalAmount ?? savedOrderFromDb?.total ?? grandTotal,
+                status: savedOrderFromDb?.status || "Pending Confirmation",
                 prepTimeMinutes: 0,
                 prepUpdatedAt: null,
-                createdAt: new Date().toISOString()
+                createdAt: savedOrderFromDb?.createdAt || new Date().toISOString()
             };
 
             try {
@@ -822,14 +886,6 @@
                 localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(list));
                 localStorage.removeItem(SELECTED_BOX_KEY);
                 localStorage.removeItem(FLAVOR_SELECTION_KEY);
-            } catch (err) {}
-
-            try {
-                await fetch("/api/orders", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(latestOrder)
-                });
             } catch (err) {}
 
             lastAnnouncedStatus = latestOrder.status;

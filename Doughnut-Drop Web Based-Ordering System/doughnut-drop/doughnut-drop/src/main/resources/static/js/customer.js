@@ -3,11 +3,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const FLAVOR_SELECTION_KEY = "dd_flavor_selection_v1";
 
     const flavorConfigs = [
-        { id: "chocolate", label: "Chocolate" },
-        { id: "whiteChocolate", label: "White Chocolate" },
-        { id: "ube", label: "Ube" },
-        { id: "strawberry", label: "Strawberry" },
-        { id: "matcha", label: "Matcha" }
+        { id: "chocolate", label: "Chocolate", doughnutId: 1 },
+        { id: "whiteChocolate", label: "White Chocolate", doughnutId: 2 },
+        { id: "ube", label: "Ube", doughnutId: 3 },
+        { id: "strawberry", label: "Strawberry", doughnutId: 4 },
+        { id: "matcha", label: "Matcha", doughnutId: 5 }
     ];
 
     const flavorInputs = flavorConfigs
@@ -95,8 +95,12 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!savedBox || !savedBox.name) return;
 
             const chosenFlavors = flavorConfigs
-                .map(cfg => ({ name: cfg.label, qty: counts[cfg.id] || 0 }))
-                .filter(f => f.qty > 0);
+                .filter(cfg => (counts[cfg.id] || 0) > 0)
+                .map(cfg => ({
+                    doughnutId: cfg.doughnutId,
+                    name: cfg.label,
+                    qty: counts[cfg.id] || 0
+                }));
 
             localStorage.setItem(FLAVOR_SELECTION_KEY, JSON.stringify({
                 boxName: savedBox.name,

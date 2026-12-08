@@ -39,7 +39,7 @@
                 <a href="/admin/settings.html" class="btn-ghost settings-quick-btn">⚙️ Settings</a>
                 <div class="admin-profile">
                     <span>👤</span>
-                    <span>Administrator</span>
+                    <span id="adminDisplayName">Administrator</span>
                 </div>
             </div>
         </header>
@@ -179,13 +179,25 @@
     </div>
 </div>
 
+<!-- Remove Product Confirmation Modal -->
+<div id="removeProductConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="removeProductConfirmTitle">
+    <div class="modal-card confirm-modal-card">
+        <h2 id="removeProductConfirmTitle">Are you sure you want to remove this product?</h2>
+        <p id="removeProductConfirmSubtext">This action will remove the selected product from the list.</p>
+        <div class="confirm-actions">
+            <button type="button" id="removeProductNoBtn" class="btn-secondary">No</button>
+            <button type="button" id="removeProductYesBtn" class="btn-primary">Yes</button>
+        </div>
+    </div>
+</div>
+
 <!-- Admin / Staff Logout Confirmation Modal -->
-<div id="adminLogoutConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="adminLogoutConfirmTitle">
-    <div class="modal-box logout-confirm-box">
+<div id="adminLogoutConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminLogoutConfirmTitle">
+    <div class="modal-card confirm-modal-card">
         <h2 id="adminLogoutConfirmTitle">Are you sure you want to log out?</h2>
-        <p class="modal-subtext">You will be returned to the login screen.</p>
-        <div class="modal-actions modal-actions-center">
-            <button type="button" id="adminLogoutNoBtn" class="btn-ghost">No</button>
+        <p>You will be returned to the login screen.</p>
+        <div class="confirm-actions">
+            <button type="button" id="adminLogoutNoBtn" class="btn-secondary">No</button>
             <button type="button" id="adminLogoutYesBtn" class="btn-primary">Yes</button>
         </div>
     </div>
@@ -195,6 +207,112 @@
 <script>
     (function () {
         const CURRENT_USER_KEY = "dd_current_user_v1";
+        const SESSION_KEY = "dd_session";
+
+        function getActiveUser() {
+            try {
+                if (typeof DD_API !== "undefined" && typeof DD_API.getSession === "function") {
+                    return DD_API.getSession();
+                }
+                const raw = localStorage.getItem(SESSION_KEY) || localStorage.getItem(CURRENT_USER_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function isStaffOrAdmin(user) {
+            const role = String(user?.role || "").trim().toUpperCase();
+            return role === "ROLE_ADMIN" || role === "ROLE_STAFF" || role === "ADMIN" || role === "STAFF";
+        }
+
+        const activeUser = getActiveUser();
+        if (!activeUser) {
+            window.location.replace("/auth/login.html");
+            return;
+        }
+        if (!isStaffOrAdmin(activeUser)) {
+            window.location.replace("/customer/menu.html");
+            return;
+        }
+
+        const nameEl = document.getElementById("adminDisplayName");
+        if (nameEl && (activeUser.fullName || activeUser.username)) {
+            nameEl.textContent = activeUser.fullName || activeUser.username;
+        }
+
+        const productTable = document.getElementById("adminProductTable");
+        const removeModal = document.getElementById("removeProductConfirmModal");
+        const removeSubtext = document.getElementById("removeProductConfirmSubtext");
+        const removeYesBtn = document.getElementById("removeProductYesBtn");
+        const removeNoBtn = document.getElementById("removeProductNoBtn");
+
+        let pendingDeleteTarget = null;
+        let allowNextNativeConfirm = false;
+        const nativeConfirm = window.confirm.bind(window);
+
+        window.confirm = function (message) {
+            if (allowNextNativeConfirm) {
+                allowNextNativeConfirm = false;
+                return true;
+            }
+            return nativeConfirm(message);
+        };
+
+        function closeRemoveModal() {
+            removeModal?.classList.remove("open");
+            pendingDeleteTarget = null;
+        }
+
+        productTable?.addEventListener("click", e => {
+            const btn = e.target.closest("button, a");
+            if (!btn) return;
+
+            const label = (btn.textContent || "").trim().toLowerCase();
+            const isDeleteBtn =
+                btn.classList.contains("btn-delete") ||
+                btn.classList.contains("delete-btn") ||
+                btn.classList.contains("delete-product") ||
+                btn.dataset.action === "delete" ||
+                label === "delete" ||
+                label === "remove";
+
+            if (!isDeleteBtn) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+
+            const row = btn.closest("tr");
+            const productName = row?.cells?.[2]?.textContent?.trim() || "";
+            const productId = row?.cells?.[0]?.textContent?.trim() || "";
+
+            pendingDeleteTarget = btn;
+            if (removeSubtext) {
+                removeSubtext.textContent = productName
+                    ? `Remove "${productName}"${productId ? ` (${productId})` : ""} from your products?`
+                    : "This action will remove the selected product from the list.";
+            }
+            removeModal?.classList.add("open");
+        }, true);
+
+        removeNoBtn?.addEventListener("click", closeRemoveModal);
+
+        removeModal?.addEventListener("click", e => {
+            if (e.target === removeModal) {
+                closeRemoveModal();
+            }
+        });
+
+        removeYesBtn?.addEventListener("click", () => {
+            const targetBtn = pendingDeleteTarget;
+            closeRemoveModal();
+            if (!targetBtn) return;
+
+            allowNextNativeConfirm = true;
+            targetBtn.click();
+        });
+
         const logoutLink = document.getElementById("adminLogoutLink");
         const logoutModal = document.getElementById("adminLogoutConfirmModal");
         const logoutYesBtn = document.getElementById("adminLogoutYesBtn");
@@ -217,7 +335,8 @@
 
         logoutYesBtn?.addEventListener("click", () => {
             localStorage.removeItem(CURRENT_USER_KEY);
-            window.location.href = "/auth/login.html";
+            localStorage.removeItem(SESSION_KEY);
+            window.location.replace("/auth/login.html");
         });
     })();
 </script>
