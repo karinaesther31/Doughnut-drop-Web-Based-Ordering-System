@@ -173,6 +173,7 @@
 </div>
 
 <script src="/js/app.js"></script>
+<script src="/js/flavor-stock.js"></script>
 <script src="/js/customer.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -796,21 +797,52 @@
                 return;
             }
 
-            const cartItems = typeof DD_API !== "undefined" && typeof DD_API.getCart === "function"
-                ? DD_API.getCart()
-                : [];
+            let orderItems = [];
 
-            const doughnutId =
-                selectedBox?.doughnutId ??
-                selectedBox?.id ??
-                cartItems?.[0]?.doughnutItemId ??
-                cartItems?.[0]?.doughnutId ??
-                null;
+            try {
+                if (
+                    Array.isArray(flavorData?.items) &&
+                    flavorData.items.length > 0
+                ) {
 
-            if (!doughnutId) {
-                if (feedbackEl) {
-                    feedbackEl.textContent = "Missing doughnut ID on selected box. Please select a box from the Menu again.";
+                    const databaseItems =
+                        await FlavorStock.buildOrderItems(flavorData.items);
+
+                    orderItems = databaseItems.map(item => ({
+                        doughnutId: Number(item.doughnutId),
+                        quantity: Number(item.quantity)
+                    }));
+                } else {
+
+                    const cartItems =
+                        typeof DD_API !== "undefined" &&
+                        typeof DD_API.getCart === "function"
+                            ? DD_API.getCart()
+                            : [];
+
+                    const doughnutId =
+                        selectedBox?.doughnutId ??
+                        selectedBox?.id ??
+                        cartItems?.[0]?.doughnutItemId ??
+                        cartItems?.[0]?.doughnutId ??
+                        null;
+
+                    if (!doughnutId) {
+                        throw new Error("Missing doughnut ID. Please select your box again.");
+                    }
+
+                    orderItems = [{
+                        doughnutId: Number(doughnutId),
+                        quantity: Math.max(1, Number(boxQty || 1))
+                    }];
                 }
+
+                if (orderItems.length === 0) {
+                    throw new Error("No valid doughnut flavors selected.");
+                }
+
+            } catch (err) {
+                if (feedbackEl) feedbackEl.textContent = err.message;
                 return;
             }
 
@@ -819,12 +851,7 @@
                 fulfillmentType: fulfillmentMode === "delivery" ? "DELIVERY" : "PICK_UP",
                 deliveryAddress: fulfillmentMode === "delivery" ? address : "",
                 paymentMethod: paymentMethod === "Online Payment" ? "ONLINE_PAYMENT" : "CASH",
-                items: [
-                    {
-                        doughnutId: Number(doughnutId),
-                        quantity: Math.max(1, Number(boxQty || 1))
-                    }
-                ]
+                items: orderItems
             };
 
             const customerName = currentUser?.fullName || currentUser?.fullname || currentUser?.username || "Customer";

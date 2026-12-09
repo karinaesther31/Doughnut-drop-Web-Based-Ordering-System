@@ -34,7 +34,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }, 0);
 
         if (totalPieces) {
-            totalPieces.textContent = total;
+            totalPieces.textContent =total;
         }
 
         if (selectionMessage) {
@@ -48,9 +48,64 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         if (addToCartBtn) {
-            addToCartBtn.disabled = total !== 21;
+            addToCartBtn.addEventListener("click", async function () {
+                const counts = getFlavorCounts();
+                const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+
+                if (total !== 21) return;
+
+                let savedBox = null;
+
+                try {
+                    savedBox = JSON.parse(
+                        localStorage.getItem(SELECTED_BOX_KEY) || "null"
+                    );
+                } catch (err) {
+                    savedBox = null;
+                }
+
+                if (!savedBox || !savedBox.name) {
+                    alert("Please select a box first.");
+                    return;
+                }
+
+                try {
+                    addToCartBtn.disabled = true;
+
+                    const selectedFlavors = flavorConfigs
+                        .filter(cfg => (counts[cfg.id] || 0) > 0)
+                        .map(cfg => ({
+                            name: cfg.label,
+                            qty: counts[cfg.id]
+                        }));
+
+                    const databaseItems =
+                        await FlavorStock.buildOrderItems(selectedFlavors);
+
+                    const chosenFlavors = databaseItems.map(item => ({
+                        doughnutId: item.doughnutId,
+                        name: item.flavorName,
+                        qty: item.quantity
+                    }));
+
+                    localStorage.setItem(FLAVOR_SELECTION_KEY, JSON.stringify({
+                        boxName: savedBox.name,
+                        maxPieces: 21,
+                        totalPieces: total,
+                        items: chosenFlavors
+                    }));
+
+                    window.location.href = "/customer/checkout.html";
+
+                } catch (err) {
+                    alert(err.message);
+                    addToCartBtn.disabled = false;
+                }
+            });
         }
+
     }
+
 
     if (flavorInputs.length) {
         flavorInputs.forEach(item => {
