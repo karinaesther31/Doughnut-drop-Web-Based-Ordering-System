@@ -44,8 +44,7 @@ window.FlavorStock = (() => {
                 }
 
                 if (Number(flavor.stockQuantity) < quantity) {
-                    throw new Error('Insufficient stock for ${item.name}. Available: ${flavor.stockQuantity}'
-                );
+                    throw new Error(`Insufficient stock for ${item.name}. Available: ${flavor.stockQuantity}`);
                 }
 
                 return {

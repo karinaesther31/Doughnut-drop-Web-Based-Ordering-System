@@ -27,6 +27,7 @@ import java.util.Map;
 public class orderService {
 
     public static final BigDecimal BOX_PRICE = new BigDecimal("125.00");
+    public static final int MAX_PIECES_PER_BOX = 21;
 
     private final customerOrderRepository orderRepository;
     private final DoughnutRepository doughnutRepository;
@@ -51,31 +52,33 @@ public class orderService {
 
         Map<Long, Integer> mergedQuantities = mergeCartItems(req.items());
         List<orderItemsResponseDTO> previewItems = new ArrayList<>();
-        BigDecimal totalAmount = BigDecimal.ZERO;
+        int totalPieces = 0;
 
         for (Map.Entry<Long, Integer> entry : mergedQuantities.entrySet()) {
             DoughnutItem doughnut = doughnutRepository.findById(entry.getKey())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Doughnut not found: " + entry.getKey()));
 
-            int qty = entry.getValue();
-            if (doughnut.getStockQuantity() < qty) {
+            int pieceQty = entry.getValue();
+            if (doughnut.getStockQuantity() < pieceQty) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
                         "Insufficient stock for " + doughnut.getFlavorName() + " (available: " + doughnut.getStockQuantity() + ")"
                 );
             }
 
-            BigDecimal lineTotal = BOX_PRICE.multiply(BigDecimal.valueOf(qty));
-            totalAmount = totalAmount.add(lineTotal);
+            totalPieces += pieceQty;
 
             previewItems.add(new orderItemsResponseDTO(
                     doughnut.getId(),
                     doughnut.getFlavorName(),
-                    qty,
+                    pieceQty,
                     BOX_PRICE,
-                    lineTotal
+                    BigDecimal.ZERO
             ));
         }
+
+        int boxCount = calculateBoxCount(totalPieces);
+        BigDecimal totalAmount = BOX_PRICE.multiply(BigDecimal.valueOf(boxCount));
 
         return new orderResponseDTO(
                 null,
@@ -111,37 +114,39 @@ public class orderService {
         order.setStatus("CONFIRMED");
         order.setCreatedAt(LocalDateTime.now());
 
-        BigDecimal totalAmount = BigDecimal.ZERO;
+        int totalPieces = 0;
 
         for (Map.Entry<Long, Integer> entry : mergedQuantities.entrySet()) {
             DoughnutItem doughnut = doughnutRepository.findById(entry.getKey())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Doughnut not found: " + entry.getKey()));
 
-            int qty = entry.getValue();
-            if (doughnut.getStockQuantity() < qty) {
+            int pieceQty = entry.getValue();
+            if (doughnut.getStockQuantity() < pieceQty) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
                         "Insufficient stock for " + doughnut.getFlavorName() + " (available: " + doughnut.getStockQuantity() + ")"
                 );
             }
 
-            doughnut.setStockQuantity(doughnut.getStockQuantity() - qty);
+            doughnut.setStockQuantity(doughnut.getStockQuantity() - pieceQty);
             doughnutRepository.save(doughnut);
 
-            BigDecimal lineTotal = BOX_PRICE.multiply(BigDecimal.valueOf(qty));
-            totalAmount = totalAmount.add(lineTotal);
+            totalPieces += pieceQty;
 
             orderItem item = new orderItem(
                     doughnut.getId(),
                     doughnut.getFlavorName(),
-                    qty,
+                    pieceQty,
                     BOX_PRICE,
-                    lineTotal
+                    BigDecimal.ZERO
             );
             order.addItem(item);
         }
 
+        int boxCount = calculateBoxCount(totalPieces);
+        BigDecimal totalAmount = BOX_PRICE.multiply(BigDecimal.valueOf(boxCount));
         order.setTotalAmount(totalAmount);
+
         customerOrder savedOrder = orderRepository.save(order);
         return toDTO(savedOrder);
     }
@@ -193,37 +198,39 @@ public class orderService {
         existingOrder.setPaymentMethod(payment);
         existingOrder.getItems().clear();
 
-        BigDecimal totalAmount = BigDecimal.ZERO;
+        int totalPieces = 0;
 
         for (Map.Entry<Long, Integer> entry : mergedQuantities.entrySet()) {
             DoughnutItem doughnut = doughnutRepository.findById(entry.getKey())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Doughnut not found: " + entry.getKey()));
 
-            int qty = entry.getValue();
-            if (doughnut.getStockQuantity() < qty) {
+            int pieceQty = entry.getValue();
+            if (doughnut.getStockQuantity() < pieceQty) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
                         "Insufficient stock for " + doughnut.getFlavorName() + " (available: " + doughnut.getStockQuantity() + ")"
                 );
             }
 
-            doughnut.setStockQuantity(doughnut.getStockQuantity() - qty);
+            doughnut.setStockQuantity(doughnut.getStockQuantity() - pieceQty);
             doughnutRepository.save(doughnut);
 
-            BigDecimal lineTotal = BOX_PRICE.multiply(BigDecimal.valueOf(qty));
-            totalAmount = totalAmount.add(lineTotal);
+            totalPieces += pieceQty;
 
             orderItem item = new orderItem(
                     doughnut.getId(),
                     doughnut.getFlavorName(),
-                    qty,
+                    pieceQty,
                     BOX_PRICE,
-                    lineTotal
+                    BigDecimal.ZERO
             );
             existingOrder.addItem(item);
         }
 
+        int boxCount = calculateBoxCount(totalPieces);
+        BigDecimal totalAmount = BOX_PRICE.multiply(BigDecimal.valueOf(boxCount));
         existingOrder.setTotalAmount(totalAmount);
+
         customerOrder updated = orderRepository.save(existingOrder);
         return toDTO(updated);
     }
@@ -241,6 +248,13 @@ public class orderService {
         }
 
         orderRepository.delete(existingOrder);
+    }
+
+    private int calculateBoxCount(int totalPieces) {
+        if (totalPieces <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Total doughnut pieces must be greater than zero");
+        }
+        return (totalPieces + MAX_PIECES_PER_BOX - 1) / MAX_PIECES_PER_BOX;
     }
 
     private userAccount findCustomer(Long customerId) {
